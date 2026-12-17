@@ -3,6 +3,18 @@
 
 {{if .Paid}}<div class="alert alert-success">Thank you! Your payment was successful.</div>{{end}}
 
+{{if ne .Order.Status "cancelled"}}
+<div class="order-timeline">
+  {{range $i, $label := list "Order placed" "Paid" "Shipped" "Delivered"}}
+  <div class="tl-step {{if le $i (ostep $.Order.Status)}}done{{end}} {{if eq $i (ostep $.Order.Status)}}current{{end}}">
+    <span class="tl-dot"></span><span class="tl-label">{{$label}}</span>
+  </div>
+  {{end}}
+</div>
+{{else}}
+<div class="alert alert-error">This order was cancelled.</div>
+{{end}}
+
 <div class="order-layout">
   <div class="order-main">
     <h2>Items</h2>
