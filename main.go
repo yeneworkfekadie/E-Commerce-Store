@@ -23,6 +23,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/session"
+	redisstorage "github.com/gofiber/storage/redis"
 	storage "github.com/gofiber/storage/memory"
 )
 
@@ -102,9 +103,17 @@ func main() {
 	app.Static("/static", "web/static", fiber.Static{MaxAge: 3600})
 	app.Static("/uploads", cfg.UploadDir, fiber.Static{MaxAge: 86400})
 
+	var sessStorage fiber.Storage
+	if cfg.RedisURL != "" {
+		sessStorage = redisstorage.New(redisstorage.Config{URL: cfg.RedisURL})
+		log.Printf("sessions: redis (%s)", cfg.RedisURL)
+	} else {
+		sessStorage = storage.New()
+		log.Printf("sessions: in-memory (set REDIS_URL for production)")
+	}
 	sessStore := session.New(session.Config{
 		Expiration:     7 * 24 * time.Hour,
-		Storage:        storage.New(),
+		Storage:        sessStorage,
 		KeyLookup:      "cookie:session_id",
 		CookieHTTPOnly: true,
 		CookieSameSite: "Lax",
