@@ -187,6 +187,25 @@ type Coupon struct {
 	Active        bool          `bson:"active" json:"active"`
 }
 
+type SavedAddress struct {
+	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
+	UserID    bson.ObjectID `bson:"user_id" json:"user_id"`
+	Label     string        `bson:"label" json:"label"`
+	Name      string        `bson:"name" json:"name"`
+	Line1     string        `bson:"line1" json:"line1"`
+	Line2     string        `bson:"line2" json:"line2"`
+	City      string        `bson:"city" json:"city"`
+	State     string        `bson:"state" json:"state"`
+	Zip       string        `bson:"zip" json:"zip"`
+	Country   string        `bson:"country" json:"country"`
+	IsDefault bool          `bson:"is_default" json:"is_default"`
+	CreatedAt time.Time     `bson:"created_at" json:"created_at"`
+}
+
+func (a *SavedAddress) ToAddress() Address {
+	return Address{Name: a.Name, Line1: a.Line1, Line2: a.Line2, City: a.City, State: a.State, Zip: a.Zip, Country: a.Country}
+}
+
 type Wishlist struct {
 	ID         bson.ObjectID   `bson:"_id,omitempty" json:"id"`
 	UserID     bson.ObjectID   `bson:"user_id" json:"user_id"`

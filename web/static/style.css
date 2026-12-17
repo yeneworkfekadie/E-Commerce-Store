@@ -178,6 +178,12 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--primary); o
 
 .low-stock-alert { background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
 .low-stock-alert h2 { color: #b45309; margin-top: 0; }
+
+.saved-address { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.saved-address:last-of-type { border-bottom: none; }
+.address-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; }
+.address-option:has(input:checked) { border-color: var(--primary); background: #eef2ff; }
+.saved-address-picker { margin-bottom: 14px; }
 .error { color: var(--danger); font-size: .88rem; }
 
 /* Auth */

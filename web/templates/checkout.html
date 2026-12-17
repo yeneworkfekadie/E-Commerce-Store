@@ -6,6 +6,20 @@
 <div class="checkout-layout">
   <form action="/checkout" method="post" class="checkout-form">
     <h2>Shipping address</h2>
+    {{if .Addresses}}
+    <div class="saved-address-picker">
+      {{range .Addresses}}
+      <label class="address-option">
+        <input type="radio" name="address_id" value="{{.ID.Hex}}" {{if .IsDefault}}checked{{end}} onchange="document.getElementById('new-address').style.display='none'">
+        <span><strong>{{.Label}}</strong> — {{.Name}}, {{.Line1}}{{if .Line2}}, {{.Line2}}{{end}}, {{.City}}, {{.State}} {{.Zip}}, {{.Country}}</span>
+      </label>
+      {{end}}
+      <label class="address-option">
+        <input type="radio" name="address_id" value="" {{if not .Addresses}}checked{{end}} onchange="document.getElementById('new-address').style.display='block'"> New address
+      </label>
+    </div>
+    <div id="new-address" {{if .Addresses}}style="display:none"{{end}}>
+    {{end}}
     <div class="form-grid">
       <label>Full name *<input type="text" name="name" value="{{if .Address}}{{.Address.Name}}{{end}}{{if .User}}{{if not .Address}}{{.User.Name}}{{end}}{{end}}" required></label>
       <label>Address line 1 *<input type="text" name="line1" value="{{if .Address}}{{.Address.Line1}}{{end}}" required></label>
@@ -15,6 +29,7 @@
       <label>ZIP / Postal code *<input type="text" name="zip" value="{{if .Address}}{{.Address.Zip}}{{end}}" required></label>
       <label>Country *<input type="text" name="country" value="{{if .Address}}{{.Address.Country}}{{else}}United States{{end}}" required></label>
     </div>
+    {{if .Addresses}}</div>{{end}}
 
     <h2>Payment</h2>
     {{if .StripeOn}}

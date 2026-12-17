@@ -23,6 +23,46 @@
     </form>
   </section>
 
+  <section class="account-section" id="addresses">
+    <h2>Saved addresses</h2>
+    {{range .Addresses}}
+    <div class="saved-address">
+      <div>
+        <strong>{{.Label}}</strong> {{if .IsDefault}}<span class="status status-paid">default</span>{{end}}
+        <div class="muted small">{{.Name}} — {{.Line1}}{{if .Line2}}, {{.Line2}}{{end}}, {{.City}}, {{.State}} {{.Zip}}, {{.Country}}</div>
+      </div>
+      <div class="actions">
+        {{if not .IsDefault}}
+        <form method="post" action="/account/addresses/{{.ID.Hex}}/default" class="inline">
+          <button class="link-btn">Set default</button>
+        </form>
+        {{end}}
+        <form method="post" action="/account/addresses/{{.ID.Hex}}/delete" class="inline" onsubmit="return confirm('Delete this address?')">
+          <button class="link-btn danger">Delete</button>
+        </form>
+      </div>
+    </div>
+    {{else}}
+    <p class="muted">No saved addresses yet.</p>
+    {{end}}
+
+    <h3>Add an address</h3>
+    <form method="post" action="/account/addresses" class="form-stack">
+      <div class="form-grid">
+        <label>Label <span class="muted small">(e.g. Home, Work)</span><input type="text" name="label" placeholder="Home"></label>
+        <label>Full name *<input type="text" name="name" required></label>
+        <label>Address line 1 *<input type="text" name="line1" required></label>
+        <label>Address line 2<input type="text" name="line2"></label>
+        <label>City *<input type="text" name="city" required></label>
+        <label>State / Province<input type="text" name="state"></label>
+        <label>ZIP / Postal code *<input type="text" name="zip" required></label>
+        <label>Country *<input type="text" name="country" value="United States" required></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" name="is_default"> Set as default address</label>
+      <button class="btn btn-small">Save address</button>
+    </form>
+  </section>
+
   <section class="account-section">
     <h2>Order history</h2>
     {{if .Orders}}
