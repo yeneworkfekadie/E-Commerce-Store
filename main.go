@@ -75,6 +75,21 @@ func main() {
 			return strings.ToUpper(s[:1]) + s[1:]
 		},
 		"now": func() int { return time.Now().Year() },
+		"list": func(items ...string) []string { return items },
+		"ostep": func(s string) int {
+			switch s {
+			case "pending":
+				return 0
+			case "paid":
+				return 1
+			case "shipped":
+				return 2
+			case "delivered":
+				return 3
+			default:
+				return -1 // cancelled etc.
+			}
+		},
 		"pimg": func(p *models.Product) string {
 			if len(p.Images) > 0 && p.Images[0] != "" {
 				return p.Images[0]
