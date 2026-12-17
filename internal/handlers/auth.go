@@ -102,7 +102,7 @@ func (h *Handlers) AccountPage(c *fiber.Ctx) error {
 	if err != nil {
 		orders = nil
 	}
-	return h.render(c, "account", fiber.Map{"Orders": orders})
+	return h.render(c, "account", fiber.Map{"Orders": orders, "Addresses": h.accountAddresses(c, u)})
 }
 
 func (h *Handlers) UpdateAccount(c *fiber.Ctx) error {
@@ -130,10 +130,10 @@ func (h *Handlers) UpdateAccount(c *fiber.Ctx) error {
 		return c.Status(500).SendString("Could not update profile")
 	}
 	orders, _ := h.store.OrdersByUser(c.Context(), u.ID)
-	return h.render(c, "account", fiber.Map{"Orders": orders, "Success": msg})
+	return h.render(c, "account", fiber.Map{"Orders": orders, "Success": msg, "Addresses": h.accountAddresses(c, u)})
 }
 
 func (h *Handlers) renderAccountError(c *fiber.Ctx, u *models.User, msg string) error {
 	orders, _ := h.store.OrdersByUser(c.Context(), u.ID)
-	return h.render(c, "account", fiber.Map{"Orders": orders, "Error": msg})
+	return h.render(c, "account", fiber.Map{"Orders": orders, "Error": msg, "Addresses": h.accountAddresses(c, u)})
 }

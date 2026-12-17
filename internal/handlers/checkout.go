@@ -34,8 +34,9 @@ func (h *Handlers) CheckoutPage(c *fiber.Ctx) error {
 		return c.Redirect("/cart")
 	}
 	return h.render(c, "checkout", fiber.Map{
-		"CartView": cv,
-		"StripeOn": h.stripe.Enabled(),
+		"CartView":  cv,
+		"StripeOn":  h.stripe.Enabled(),
+		"Addresses": h.accountAddresses(c, u),
 	})
 }
 
@@ -51,21 +52,32 @@ func (h *Handlers) PlaceOrder(c *fiber.Ctx) error {
 		return c.Redirect("/cart")
 	}
 
-	addr := models.Address{
-		Name:    c.FormValue("name"),
-		Line1:   c.FormValue("line1"),
-		Line2:   c.FormValue("line2"),
-		City:    c.FormValue("city"),
-		State:   c.FormValue("state"),
-		Zip:     c.FormValue("zip"),
-		Country: c.FormValue("country"),
+	var addr models.Address
+	if aid := c.FormValue("address_id"); aid != "" {
+		if id, err := bson.ObjectIDFromHex(aid); err == nil {
+			if saved, err := h.store.AddressByID(c.Context(), id, u.ID); err == nil {
+				addr = saved.ToAddress()
+			}
+		}
+	}
+	if addr.Name == "" {
+		addr = models.Address{
+			Name:    c.FormValue("name"),
+			Line1:   c.FormValue("line1"),
+			Line2:   c.FormValue("line2"),
+			City:    c.FormValue("city"),
+			State:   c.FormValue("state"),
+			Zip:     c.FormValue("zip"),
+			Country: c.FormValue("country"),
+		}
 	}
 	if addr.Name == "" || addr.Line1 == "" || addr.City == "" || addr.Zip == "" || addr.Country == "" {
 		return h.render(c, "checkout", fiber.Map{
-			"CartView": cv,
-			"Error":    "Please fill in all required address fields.",
-			"Address":  addr,
-			"StripeOn": h.stripe.Enabled(),
+			"CartView":  cv,
+			"Error":     "Please fill in all required address fields.",
+			"Address":   addr,
+			"StripeOn":  h.stripe.Enabled(),
+			"Addresses": h.accountAddresses(c, u),
 		})
 	}
 
@@ -77,10 +89,11 @@ func (h *Handlers) PlaceOrder(c *fiber.Ctx) error {
 				name += " (" + line.Variant.Label + ")"
 			}
 			return h.render(c, "checkout", fiber.Map{
-				"CartView": cv,
-				"Error":    fmt.Sprintf("%s is out of stock.", name),
-				"Address":  addr,
-				"StripeOn": h.stripe.Enabled(),
+				"CartView":  cv,
+				"Error":     fmt.Sprintf("%s is out of stock.", name),
+				"Address":   addr,
+				"StripeOn":  h.stripe.Enabled(),
+				"Addresses": h.accountAddresses(c, u),
 			})
 		}
 	}

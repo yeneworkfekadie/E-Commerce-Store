@@ -74,7 +74,7 @@ func main() {
 			s = strings.ReplaceAll(s, "_", " ")
 			return strings.ToUpper(s[:1]) + s[1:]
 		},
-		"now": func() int { return time.Now().Year() },
+		"now":  func() int { return time.Now().Year() },
 		"list": func(items ...string) []string { return items },
 		"ostep": func(s string) int {
 			switch s {
@@ -199,6 +199,9 @@ func main() {
 	app.Post("/account", mwUser, h.UpdateAccount)
 	app.Get("/wishlist", mwUser, h.WishlistPage)
 	app.Post("/wishlist/toggle", mwUser, h.ToggleWishlist)
+	app.Post("/account/addresses", mwUser, h.AddAddress)
+	app.Post("/account/addresses/:id/delete", mwUser, h.DeleteAddress)
+	app.Post("/account/addresses/:id/default", mwUser, h.SetDefaultAddress)
 
 	// Admin
 	adm := app.Group("/admin", mwAdmin)
