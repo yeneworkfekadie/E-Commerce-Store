@@ -182,6 +182,7 @@ func main() {
 	adm.Post("/categories/:id", h.AdminSaveCategory)
 	adm.Post("/categories/:id/delete", h.AdminDeleteCategory)
 	adm.Get("/orders", h.AdminOrders)
+	adm.Get("/orders/export", h.AdminOrdersCSV)
 	adm.Get("/orders/:id", h.AdminOrderDetail)
 	adm.Post("/orders/:id/status", h.AdminUpdateOrderStatus)
 	adm.Get("/users", h.AdminUsers)

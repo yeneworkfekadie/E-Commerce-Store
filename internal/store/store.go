@@ -376,6 +376,17 @@ func (s *Store) Orders(ctx context.Context, skip, limit int64) ([]models.Order, 
 	return orders, count, cur.All(ctx, &orders)
 }
 
+func (s *Store) AllOrders(ctx context.Context) ([]models.Order, error) {
+	cur, err := s.db.Collection("orders").Find(ctx, bson.M{},
+		options.Find().SetSort(bson.D{{Key: "created_at", Value: -1}}))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var orders []models.Order
+	return orders, cur.All(ctx, &orders)
+}
+
 func (s *Store) UpdateOrder(ctx context.Context, o *models.Order) error {
 	res, err := s.db.Collection("orders").ReplaceOne(ctx, bson.M{"_id": o.ID}, o)
 	if err == nil && res.MatchedCount == 0 {
