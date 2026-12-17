@@ -71,14 +71,28 @@ func (s *Store) UserCount(ctx context.Context) (int64, error) {
 }
 
 func (s *Store) Users(ctx context.Context, skip, limit int64) ([]models.User, error) {
-	opts := options.Find().SetSkip(skip).SetLimit(limit).SetSort(bson.D{{Key: "created_at", Value: -1}})
-	cur, err := s.db.Collection("users").Find(ctx, bson.M{}, opts)
+	users, _, err := s.UsersSearch(ctx, "", skip, limit)
+	return users, err
+}
+
+func (s *Store) UsersSearch(ctx context.Context, q string, skip, limit int64) ([]models.User, int64, error) {
+	filter := bson.M{}
+	if q != "" {
+		rx := bson.M{"$regex": q, "$options": "i"}
+		filter["$or"] = []bson.M{{"name": rx}, {"email": rx}}
+	}
+	total, err := s.db.Collection("users").CountDocuments(ctx, filter)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
+	}
+	opts := options.Find().SetSkip(skip).SetLimit(limit).SetSort(bson.D{{Key: "created_at", Value: -1}})
+	cur, err := s.db.Collection("users").Find(ctx, filter, opts)
+	if err != nil {
+		return nil, 0, err
 	}
 	defer cur.Close(ctx)
 	var users []models.User
-	return users, cur.All(ctx, &users)
+	return users, total, cur.All(ctx, &users)
 }
 
 // ---------- Categories ----------
