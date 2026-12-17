@@ -93,6 +93,41 @@
     <p class="muted">No reviews yet — be the first!</p>
   {{end}}
 </section>
+
+<section class="section" id="questions">
+  <h2>Questions &amp; answers</h2>
+  {{if .User}}
+    <form action="/products/{{.Product.Slug}}/questions" method="post" class="review-form">
+      <label>Your question
+        <textarea name="question" rows="2" maxlength="1000" placeholder="Ask about this product…" required></textarea>
+      </label>
+      <button class="btn">Ask</button>
+    </form>
+  {{else}}
+    <p><a href="/login?next=/products/{{.Product.Slug}}">Sign in</a> to ask a question.</p>
+  {{end}}
+
+  {{if .Questions}}
+    <div class="reviews-list">
+      {{range .Questions}}
+      <div class="review-card">
+        <div class="review-head">
+          <strong>{{.UserName}}</strong>
+          <span class="muted">{{timeago .CreatedAt}}</span>
+        </div>
+        <p><strong>Q:</strong> {{.Question}}</p>
+        {{if .Answered}}
+        <p><strong>A:</strong> {{.Answer}}</p>
+        {{else}}
+        <p class="muted"><em>Awaiting an answer from the store.</em></p>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+  {{else}}
+    <p class="muted">No questions yet.</p>
+  {{end}}
+</section>
 {{end}}
 
 {{define "wishlist-btn"}}

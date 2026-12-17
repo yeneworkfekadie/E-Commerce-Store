@@ -1,0 +1,27 @@
+{{define "content-admin_questions"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>Questions</h1><span class="muted">{{len .Questions}} awaiting answer</span></div>
+
+{{range .Questions}}
+<div class="review-card">
+  <div class="review-head">
+    <strong>{{.UserName}}</strong>
+    <span class="muted">on <a href="/products/{{.ProductSlug}}">{{.ProductName}}</a></span>
+    <span class="muted">{{timeago .CreatedAt}}</span>
+  </div>
+  <p><strong>Q:</strong> {{.Question}}</p>
+  <form method="post" action="/admin/questions/{{.ID.Hex}}/answer" class="review-form">
+    <label>Your answer
+      <textarea name="answer" rows="2" maxlength="2000" placeholder="Type your answer…" required></textarea>
+    </label>
+    <button class="btn btn-small">Answer</button>
+  </form>
+  <form method="post" action="/admin/questions/{{.ID.Hex}}/delete" class="inline" onsubmit="return confirm('Delete this question?')">
+    <button class="link-btn danger">Delete</button>
+  </form>
+</div>
+{{else}}
+<p class="muted">No pending questions — all caught up.</p>
+{{end}}
+{{template "admin-nav-end" .}}
+{{end}}

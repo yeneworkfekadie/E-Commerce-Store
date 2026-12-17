@@ -543,6 +543,57 @@ func (s *Store) DeleteReview(ctx context.Context, productID bson.ObjectID, userI
 	return err
 }
 
+// ---------- Questions ----------
+
+func (s *Store) CreateQuestion(ctx context.Context, q *models.Question) error {
+	if q.ID == bson.NilObjectID {
+		q.ID = bson.NewObjectID()
+	}
+	q.CreatedAt = time.Now()
+	_, err := s.db.Collection("questions").InsertOne(ctx, q)
+	return err
+}
+
+func (s *Store) QuestionsByProduct(ctx context.Context, productID bson.ObjectID) ([]models.Question, error) {
+	cur, err := s.db.Collection("questions").Find(ctx,
+		bson.M{"product_id": productID},
+		options.Find().SetSort(bson.D{{Key: "created_at", Value: -1}}))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var questions []models.Question
+	return questions, cur.All(ctx, &questions)
+}
+
+func (s *Store) PendingQuestions(ctx context.Context) ([]models.Question, error) {
+	cur, err := s.db.Collection("questions").Find(ctx,
+		bson.M{"answered": false},
+		options.Find().SetSort(bson.D{{Key: "created_at", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var questions []models.Question
+	return questions, cur.All(ctx, &questions)
+}
+
+func (s *Store) AnswerQuestion(ctx context.Context, id bson.ObjectID, answer string) error {
+	now := time.Now()
+	res, err := s.db.Collection("questions").UpdateOne(ctx,
+		bson.M{"_id": id},
+		bson.M{"$set": bson.M{"answer": answer, "answered": true, "answered_at": now}})
+	if err == nil && res.MatchedCount == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+func (s *Store) DeleteQuestion(ctx context.Context, id bson.ObjectID) error {
+	_, err := s.db.Collection("questions").DeleteOne(ctx, bson.M{"_id": id})
+	return err
+}
+
 // ---------- Coupons ----------
 
 func (s *Store) CreateCoupon(ctx context.Context, c *models.Coupon) error {
