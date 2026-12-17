@@ -3,7 +3,12 @@
 
 <div class="product-detail">
   <div class="product-detail-img">
-    <img src="{{pimg .Product}}" alt="{{.Product.Name}}">
+    <img id="main-img" src="{{pimg .Product}}" alt="{{.Product.Name}}">
+    {{if gt (len .Product.Images) 1}}
+    <div class="thumb-strip">
+      {{range .Product.Images}}<img src="{{.}}" alt="{{$.Product.Name}}" class="thumb{{if eq . $.Image}} active{{end}}" onclick="document.getElementById('main-img').src=this.src;document.querySelectorAll('.thumb').forEach(t=>t.classList.remove('active'));this.classList.add('active')">{{end}}
+    </div>
+    {{end}}
   </div>
   <div class="product-detail-info">
     <h1>{{.Product.Name}}</h1>
