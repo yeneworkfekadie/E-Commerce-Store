@@ -1,16 +1,26 @@
 # Shop — E-Commerce Platform
 
-A full-stack e-commerce platform built with **Go (Fiber)**, **MongoDB**, and **htmx** server-rendered templates, with **Stripe** payments.
+[![Go](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com)
+[![htmx](https://img.shields.io/badge/htmx-Frontend-3366FF?logo=htmx&logoColor=white)](https://htmx.org)
+[![Stripe](https://img.shields.io/badge/Stripe-Payments-635BFF?logo=stripe&logoColor=white)](https://stripe.com)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
+
+A full-stack e-commerce platform built with **Go (Fiber)**, **MongoDB**, and **htmx** server-rendered templates, with **Stripe** payments and order email notifications.
 
 ## Features
 
-- **Storefront** — product catalog with search, category filters, price range, sorting, pagination
-- **Product pages** — ratings, reviews (one per customer), wishlist toggle
-- **Cart** — guest carts (cookie-keyed), quantities, coupon codes, free-shipping threshold, htmx-powered updates
-- **Checkout** — address capture, order summary, Stripe PaymentIntent flow (falls back to instant "mock" checkout when no Stripe keys are set)
-- **Accounts** — register/login (session cookies), order history, profile & password update, wishlist
-- **Admin dashboard** — sales stats, product & category CRUD, order status management (auto stock restore on cancel), user role management, coupon CRUD, review moderation
+- **Storefront** — product catalog with full-text search, category filters, price range, sorting, pagination
+- **Product pages** — star ratings, reviews (one per customer), wishlist toggle
+- **Media** — admin image uploads (jpg/png/webp/gif) served locally
+- **Cart** — guest carts via cookie, live htmx updates, coupon codes, free-shipping threshold, cart merge on login
+- **Checkout** — address capture, order summary, Stripe PaymentIntent flow (instant demo checkout when no keys are set)
+- **Payments** — signature-verified Stripe webhook (`/webhooks/stripe`) finalizes paid orders server-side
+- **Accounts** — register/login (bcrypt + sessions), order history, profile & password update, wishlist page
+- **Email** — order confirmations and shipping notifications via SMTP, console fallback
+- **Admin dashboard** — sales stats & revenue, product/category CRUD, order status management (auto stock restore on cancel), user role management, coupon CRUD, review moderation
 - **Coupons** — percent or fixed-amount discounts with minimum order and expiry support
+- **Security** — CSRF origin checks, login rate limiting, security headers + CSP
 
 ## Quick start
 
@@ -80,12 +90,13 @@ internal/
   db/                 # mongo connection + indexes
   models/             # documents (User, Product, Order, ...)
   store/              # data-access layer
-  middleware/         # auth guards
+  middleware/         # auth guards, security headers, rate limiting
   handlers/           # HTTP handlers (storefront, cart, checkout, account, admin)
-  services/           # Stripe client
+  services/           # Stripe client, SMTP email
 web/
   templates/          # html/template pages (base + content-* blocks, admin/*)
   static/             # CSS
+  uploads/            # admin-uploaded product images (gitignored)
 ```
 
 ## Testing
