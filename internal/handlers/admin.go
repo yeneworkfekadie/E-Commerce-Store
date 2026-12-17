@@ -44,7 +44,7 @@ func (h *Handlers) AdminDashboard(c *fiber.Ctx) error {
 // ---------- Products ----------
 
 func (h *Handlers) AdminProducts(c *fiber.Ctx) error {
-	f := store.ProductFilter{Page: pageParam(c), PerPage: 20}
+	f := store.ProductFilter{Page: pageParam(c), PerPage: 20, Sort: c.Query("sort")}
 	if cid := c.Query("category"); cid != "" {
 		if id, err := bson.ObjectIDFromHex(cid); err == nil {
 			f.CategoryID = id
@@ -57,6 +57,7 @@ func (h *Handlers) AdminProducts(c *fiber.Ctx) error {
 	pages := int((total + int64(f.PerPage) - 1) / int64(f.PerPage))
 	return h.render(c, "admin_products", fiber.Map{
 		"Products": products, "Total": total, "CurPage": f.Page, "Pages": pages,
+		"Sort": c.Query("sort"),
 	})
 }
 

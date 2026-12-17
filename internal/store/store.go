@@ -225,6 +225,12 @@ func (s *Store) Products(ctx context.Context, f ProductFilter) ([]models.Product
 		sort = bson.D{{Key: "price_cents", Value: -1}}
 	case "rating":
 		sort = bson.D{{Key: "rating_avg", Value: -1}, {Key: "rating_count", Value: -1}}
+	case "name":
+		sort = bson.D{{Key: "name", Value: 1}}
+	case "name_desc":
+		sort = bson.D{{Key: "name", Value: -1}}
+	case "stock_asc":
+		sort = bson.D{{Key: "stock", Value: 1}}
 	}
 
 	opts := options.Find().
