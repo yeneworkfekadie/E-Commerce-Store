@@ -1,0 +1,37 @@
+{{define "content-admin_products"}}
+{{template "admin-nav" .}}
+<div class="page-head">
+  <h1>Products</h1>
+  <a href="/admin/products/new" class="btn">+ New product</a>
+</div>
+
+<table class="table">
+  <thead><tr><th>Name</th><th>Price</th><th>Stock</th><th>Rating</th><th>Featured</th><th></th></tr></thead>
+  <tbody>
+    {{range .Products}}
+    <tr>
+      <td><a href="/products/{{.Slug}}" target="_blank">{{.Name}}</a></td>
+      <td>{{money .PriceCents}}</td>
+      <td>{{.Stock}}</td>
+      <td>{{stars .RatingAvg}} ({{.RatingCount}})</td>
+      <td>{{if .Featured}}✓{{end}}</td>
+      <td class="actions">
+        <a href="/admin/products/{{.ID.Hex}}/edit" class="link">Edit</a>
+        <form action="/admin/products/{{.ID.Hex}}/delete" method="post" class="inline" onsubmit="return confirm('Delete {{.Name}}?')">
+          <button class="link-btn danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {{else}}<tr><td colspan="6" class="muted">No products yet</td></tr>{{end}}
+  </tbody>
+</table>
+
+{{if gt .Pages 1}}
+<nav class="pagination">
+  {{if gt .CurPage 1}}<a href="/admin/products?page={{sub .CurPage 1}}" class="btn btn-small">← Prev</a>{{end}}
+  Page {{.CurPage}} of {{.Pages}}
+  {{if lt .CurPage .Pages}}<a href="/admin/products?page={{add .CurPage 1}}" class="btn btn-small">Next →</a>{{end}}
+</nav>
+{{end}}
+{{template "admin-nav-end" .}}
+{{end}}

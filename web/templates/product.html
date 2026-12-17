@@ -1,0 +1,100 @@
+{{define "content-product"}}
+<nav class="breadcrumb"><a href="/products">Products</a> / {{if .Category}}<a href="/products?category={{.Category.ID.Hex}}">{{.Category.Name}}</a> / {{end}}{{.Product.Name}}</nav>
+
+<div class="product-detail">
+  <div class="product-detail-img">
+    <img src="{{pimg .Product}}" alt="{{.Product.Name}}">
+  </div>
+  <div class="product-detail-info">
+    <h1>{{.Product.Name}}</h1>
+    <div class="product-rating">{{stars .Product.RatingAvg}} <span class="muted">{{.Product.RatingCount}} review{{if ne .Product.RatingCount 1}}s{{end}}</span></div>
+    <div class="price-large">{{money .Product.PriceCents}}
+      {{if gt .Product.CompareAtCents 0}}<span class="compare">{{money .Product.CompareAtCents}}</span>{{end}}
+    </div>
+    <p class="description">{{.Product.Description}}</p>
+    <p class="stock-status">
+      {{if eq .Product.Stock 0}}<span class="oos">Out of stock</span>
+      {{else if le .Product.Stock 5}}<span class="low-stock">Only {{.Product.Stock}} left!</span>
+      {{else}}<span class="in-stock">In stock</span>{{end}}
+    </p>
+
+    <div class="buy-row">
+      {{if gt .Product.Stock 0}}
+      <form action="/cart/add" method="post" class="add-cart-form">
+        <input type="hidden" name="product_id" value="{{.Product.ID.Hex}}">
+        <input type="number" name="qty" value="1" min="1" max="{{.Product.Stock}}" class="qty-input">
+        <button class="btn btn-large">Add to cart</button>
+      </form>
+      <form action="/wishlist/toggle" method="post" class="inline">
+        <input type="hidden" name="product_id" value="{{.Product.ID.Hex}}">
+        <input type="hidden" name="slug" value="{{.Product.Slug}}">
+        <input type="hidden" name="redirect" value="/products/{{.Product.Slug}}">
+        {{template "wishlist-btn" .}}
+      </form>
+      {{end}}
+    </div>
+    <a href="/cart" class="btn btn-ghost">View cart</a>
+  </div>
+</div>
+
+<section class="section" id="reviews">
+  <h2>Reviews</h2>
+  {{if .User}}
+    {{if .HasReviewed}}
+      {{if .UserReview}}
+      <div class="review-card own-review">
+        <div class="review-head">
+          <strong>{{.UserReview.UserName}}</strong>
+          <span>{{stars .UserReview.Rating}}</span>
+          <span class="muted">{{timeago .UserReview.CreatedAt}}</span>
+        </div>
+        <p>{{.UserReview.Comment}}</p>
+        <form action="/reviews/{{.UserReview.ID.Hex}}/delete" method="post" onsubmit="return confirm('Delete this review?')">
+          <button class="link-btn danger">Delete review</button>
+        </form>
+      </div>
+      {{end}}
+    {{else}}
+    <form action="/products/{{.Product.Slug}}/reviews" method="post" class="review-form">
+      <h3>Write a review</h3>
+      <label>Rating
+        <select name="rating" required>
+          <option value="5">★★★★★ (5)</option>
+          <option value="4">★★★★ (4)</option>
+          <option value="3">★★★ (3)</option>
+          <option value="2">★★ (2)</option>
+          <option value="1">★ (1)</option>
+        </select>
+      </label>
+      <label>Comment
+        <textarea name="comment" rows="3" maxlength="2000" placeholder="What did you think?"></textarea>
+      </label>
+      <button class="btn">Submit review</button>
+    </form>
+    {{end}}
+  {{else}}
+    <p><a href="/login?next=/products/{{.Product.Slug}}">Sign in</a> to write a review.</p>
+  {{end}}
+
+  {{if .Reviews}}
+    <div class="reviews-list">
+      {{range .Reviews}}
+      <div class="review-card">
+        <div class="review-head">
+          <strong>{{.UserName}}</strong>
+          <span>{{stars .Rating}}</span>
+          <span class="muted">{{timeago .CreatedAt}}</span>
+        </div>
+        <p>{{.Comment}}</p>
+      </div>
+      {{end}}
+    </div>
+  {{else}}
+    <p class="muted">No reviews yet — be the first!</p>
+  {{end}}
+</section>
+{{end}}
+
+{{define "wishlist-btn"}}
+<button class="btn btn-small {{if .InWishlist}}btn-active{{end}}">{{if .InWishlist}}♥ In wishlist{{else}}♡ Add to wishlist{{end}}</button>
+{{end}}

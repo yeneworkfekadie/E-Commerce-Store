@@ -1,0 +1,48 @@
+{{define "content-account"}}
+<div class="page-head"><h1>My account</h1></div>
+
+<div class="account-layout">
+  <section class="account-section">
+    <h2>Profile</h2>
+    {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+    <form method="post" action="/account" class="form-stack">
+      <label>Name
+        <input type="text" name="name" value="{{.User.Name}}" required>
+      </label>
+      <label>Email
+        <input type="email" value="{{.User.Email}}" disabled>
+      </label>
+      <label>Current password <span class="muted small">(required to change password)</span>
+        <input type="password" name="current_password" autocomplete="current-password">
+      </label>
+      <label>New password
+        <input type="password" name="new_password" minlength="8" autocomplete="new-password">
+      </label>
+      <button class="btn">Save changes</button>
+    </form>
+  </section>
+
+  <section class="account-section">
+    <h2>Order history</h2>
+    {{if .Orders}}
+    <table class="table">
+      <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th><th></th></tr></thead>
+      <tbody>
+        {{range .Orders}}
+        <tr>
+          <td><a href="/order/{{.OrderNumber}}">{{.OrderNumber}}</a></td>
+          <td>{{timeago .CreatedAt}}</td>
+          <td><span class="status status-{{.Status}}">{{.Status}}</span></td>
+          <td>{{money .TotalCents}}</td>
+          <td><a href="/order/{{.OrderNumber}}" class="link">View</a></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="muted">No orders yet. <a href="/products">Start shopping →</a></p>
+    {{end}}
+  </section>
+</div>
+{{end}}

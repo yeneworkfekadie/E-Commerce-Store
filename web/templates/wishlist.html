@@ -1,0 +1,15 @@
+{{define "content-wishlist"}}
+<div class="page-head"><h1>Wishlist</h1></div>
+
+{{if .Products}}
+<div class="product-grid">
+  {{range .Products}}{{template "product-card" .}}{{end}}
+</div>
+{{else}}
+<div class="empty-state">
+  <h2>Your wishlist is empty</h2>
+  <p>Tap the ♡ on any product to save it for later.</p>
+  <a href="/products" class="btn">Browse products</a>
+</div>
+{{end}}
+{{end}}

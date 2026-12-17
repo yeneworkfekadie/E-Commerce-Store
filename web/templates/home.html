@@ -1,0 +1,35 @@
+{{define "content-home"}}
+<section class="hero">
+  <div class="hero-inner">
+    <h1>Quality goods, honestly priced</h1>
+    <p>Discover electronics, clothing, home essentials and more.</p>
+    <a href="/products" class="btn btn-large">Shop all products</a>
+  </div>
+</section>
+
+{{if .Categories}}
+<section class="section">
+  <h2>Shop by category</h2>
+  <div class="category-grid">
+    {{range .Categories}}
+    <a href="/products?category={{.ID.Hex}}" class="category-card">
+      <span class="category-name">{{.Name}}</span>
+      <span class="category-desc">{{.Description}}</span>
+    </a>
+    {{end}}
+  </div>
+</section>
+{{end}}
+
+{{if .Featured}}
+<section class="section">
+  <div class="section-head">
+    <h2>Featured products</h2>
+    <a href="/products?sort=rating" class="link">See all →</a>
+  </div>
+  <div class="product-grid">
+    {{range .Featured}}{{template "product-card" .}}{{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

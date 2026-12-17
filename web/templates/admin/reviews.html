@@ -1,0 +1,20 @@
+{{define "content-admin_reviews"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>Reviews</h1></div>
+
+{{range .Reviews}}
+<div class="review-card">
+  <div class="review-head">
+    <strong>{{.UserName}}</strong>
+    <span>{{stars .Rating}}</span>
+    <span class="muted">{{timeago .CreatedAt}}</span>
+    <form method="post" action="/admin/reviews/{{.ID.Hex}}/delete" class="inline" onsubmit="return confirm('Delete this review?')">
+      <button class="link-btn danger">Delete</button>
+    </form>
+  </div>
+  <p>{{.Comment}}</p>
+  <span class="muted small">Product ID: {{.ProductID.Hex}}</span>
+</div>
+{{else}}<p class="muted">No reviews yet.</p>{{end}}
+{{template "admin-nav-end" .}}
+{{end}}

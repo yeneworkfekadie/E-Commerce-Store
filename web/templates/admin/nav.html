@@ -1,0 +1,19 @@
+{{define "admin-nav"}}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <h3>Admin</h3>
+    <nav>
+      <a href="/admin" {{if eq .Page "admin_dashboard"}}class="active"{{end}}>Dashboard</a>
+      <a href="/admin/products" {{if eq .Page "admin_products"}}class="active"{{end}}>Products</a>
+      <a href="/admin/categories" {{if eq .Page "admin_categories"}}class="active"{{end}}>Categories</a>
+      <a href="/admin/orders" {{if eq .Page "admin_orders"}}class="active"{{end}}>Orders</a>
+      <a href="/admin/users" {{if eq .Page "admin_users"}}class="active"{{end}}>Users</a>
+      <a href="/admin/coupons" {{if eq .Page "admin_coupons"}}class="active"{{end}}>Coupons</a>
+      <a href="/admin/reviews" {{if eq .Page "admin_reviews"}}class="active"{{end}}>Reviews</a>
+      <a href="/" class="muted">← Storefront</a>
+    </nav>
+  </aside>
+  <div class="admin-content">
+{{end}}
+
+{{define "admin-nav-end"}}</div></div>{{end}}

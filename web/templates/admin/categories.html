@@ -1,0 +1,32 @@
+{{define "content-admin_categories"}}
+{{template "admin-nav" .}}
+<div class="page-head">
+  <h1>Categories</h1>
+</div>
+
+<form method="post" action="/admin/categories" class="admin-form inline-form">
+  <input type="text" name="name" placeholder="New category name" required>
+  <input type="text" name="description" placeholder="Description">
+  <input type="text" name="image" placeholder="Image URL">
+  <button class="btn">Add</button>
+</form>
+
+<table class="table">
+  <thead><tr><th>Name</th><th>Slug</th><th>Description</th><th></th></tr></thead>
+  <tbody>
+    {{range .Categories}}
+    <tr>
+      <td><strong>{{.Name}}</strong></td>
+      <td class="muted">{{.Slug}}</td>
+      <td>{{.Description}}</td>
+      <td class="actions">
+        <form method="post" action="/admin/categories/{{.ID.Hex}}/delete" class="inline" onsubmit="return confirm('Delete category {{.Name}}?')">
+          <button class="link-btn danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {{else}}<tr><td colspan="4" class="muted">No categories</td></tr>{{end}}
+  </tbody>
+</table>
+{{template "admin-nav-end" .}}
+{{end}}

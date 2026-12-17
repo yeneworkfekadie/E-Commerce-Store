@@ -1,0 +1,36 @@
+{{define "content-admin_coupons"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>Coupons</h1></div>
+
+<form method="post" action="/admin/coupons" class="admin-form inline-form">
+  <input type="text" name="code" placeholder="CODE" required>
+  <select name="type">
+    <option value="percent">% off</option>
+    <option value="fixed">$ off</option>
+  </select>
+  <input type="number" name="value" placeholder="Value" min="1" required>
+  <input type="number" name="min_order" placeholder="Min order ($)" min="0" step="0.01">
+  <button class="btn">Add</button>
+</form>
+
+<table class="table">
+  <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Min order</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {{range .Coupons}}
+    <tr>
+      <td><strong>{{.Code}}</strong></td>
+      <td>{{.Type}}</td>
+      <td>{{if eq .Type "percent"}}{{.Value}}%{{else}}{{money .Value}}{{end}}</td>
+      <td>{{if gt .MinOrderCents 0}}{{money .MinOrderCents}}{{else}}—{{end}}</td>
+      <td>{{if .Active}}<span class="status status-paid">active</span>{{else}}<span class="status status-cancelled">inactive</span>{{end}}</td>
+      <td class="actions">
+        <form method="post" action="/admin/coupons/{{.ID.Hex}}/delete" class="inline" onsubmit="return confirm('Delete coupon?')">
+          <button class="link-btn danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {{else}}<tr><td colspan="6" class="muted">No coupons</td></tr>{{end}}
+  </tbody>
+</table>
+{{template "admin-nav-end" .}}
+{{end}}

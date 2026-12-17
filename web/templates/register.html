@@ -1,0 +1,20 @@
+{{define "content-register"}}
+<div class="auth-card">
+  <h1>Create account</h1>
+  {{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+  <form method="post" action="/register" class="form-stack">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <label>Name
+      <input type="text" name="name" value="{{.Name}}" required autofocus>
+    </label>
+    <label>Email
+      <input type="email" name="email" value="{{.Email}}" required>
+    </label>
+    <label>Password <span class="muted small">(min 8 characters)</span>
+      <input type="password" name="password" required minlength="8">
+    </label>
+    <button class="btn btn-large btn-block">Create account</button>
+  </form>
+  <p class="muted">Already have an account? <a href="/login?next={{.Next}}">Sign in</a></p>
+</div>
+{{end}}

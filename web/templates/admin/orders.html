@@ -1,0 +1,30 @@
+{{define "content-admin_orders"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>Orders</h1><span class="muted">{{.Total}} total</span></div>
+
+<table class="table">
+  <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {{range .Orders}}
+    <tr>
+      <td><a href="/admin/orders/{{.ID.Hex}}">{{.OrderNumber}}</a></td>
+      <td>{{timeago .CreatedAt}}</td>
+      <td>{{.Email}}</td>
+      <td>{{len .Items}}</td>
+      <td>{{money .TotalCents}}</td>
+      <td><span class="status status-{{.Status}}">{{.Status}}</span></td>
+      <td><a href="/admin/orders/{{.ID.Hex}}" class="link">Manage</a></td>
+    </tr>
+    {{else}}<tr><td colspan="7" class="muted">No orders yet</td></tr>{{end}}
+  </tbody>
+</table>
+
+{{if gt .Pages 1}}
+<nav class="pagination">
+  {{if gt .CurPage 1}}<a href="/admin/orders?page={{sub .CurPage 1}}" class="btn btn-small">← Prev</a>{{end}}
+  Page {{.CurPage}} of {{.Pages}}
+  {{if lt .CurPage .Pages}}<a href="/admin/orders?page={{add .CurPage 1}}" class="btn btn-small">Next →</a>{{end}}
+</nav>
+{{end}}
+{{template "admin-nav-end" .}}
+{{end}}

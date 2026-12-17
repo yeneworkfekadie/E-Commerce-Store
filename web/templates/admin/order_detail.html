@@ -1,0 +1,52 @@
+{{define "content-admin_order_detail"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>Order {{.Order.OrderNumber}}</h1></div>
+
+<div class="order-layout">
+  <div class="order-main">
+    <h2>Items</h2>
+    {{range .Order.Items}}
+    <div class="order-item">
+      <img src="{{if .Image}}{{.Image}}{{else}}https://picsum.photos/seed/{{.ProductID.Hex}}/100/75{{end}}" alt="{{.Name}}">
+      <div><strong>{{.Name}}</strong><br><span class="muted">{{.Qty}} × {{money .PriceCents}}</span></div>
+      <span>{{money (mul .PriceCents .Qty)}}</span>
+    </div>
+    {{end}}
+
+    <h2>Shipping address</h2>
+    <address>
+      {{.Order.ShippingAddress.Name}}<br>
+      {{.Order.ShippingAddress.Line1}}{{if .Order.ShippingAddress.Line2}}, {{.Order.ShippingAddress.Line2}}{{end}}<br>
+      {{.Order.ShippingAddress.City}}, {{.Order.ShippingAddress.State}} {{.Order.ShippingAddress.Zip}}<br>
+      {{.Order.ShippingAddress.Country}}
+    </address>
+
+    {{if .Order.PaymentIntentID}}<p class="muted small">Stripe PaymentIntent: {{.Order.PaymentIntentID}}</p>{{end}}
+  </div>
+
+  <aside class="cart-summary">
+    <h2>Summary</h2>
+    <div class="summary-row"><span>Status</span><span class="status status-{{.Order.Status}}">{{.Order.Status}}</span></div>
+    <div class="summary-row"><span>Customer</span><span>{{.Order.Email}}</span></div>
+    <div class="summary-row"><span>Placed</span><span>{{timeago .Order.CreatedAt}}</span></div>
+    <div class="summary-row"><span>Subtotal</span><span>{{money .Order.SubtotalCents}}</span></div>
+    {{if gt .Order.DiscountCents 0}}<div class="summary-row discount"><span>Discount</span><span>−{{money .Order.DiscountCents}}</span></div>{{end}}
+    <div class="summary-row"><span>Shipping</span><span>{{money .Order.ShippingCents}}</span></div>
+    <div class="summary-row total"><span>Total</span><span>{{money .Order.TotalCents}}</span></div>
+
+    <h3>Update status</h3>
+    <form method="post" action="/admin/orders/{{.Order.ID.Hex}}/status" class="form-stack">
+      <select name="status">
+        <option value="pending" {{if eq .Order.Status "pending"}}selected{{end}}>Pending</option>
+        <option value="paid" {{if eq .Order.Status "paid"}}selected{{end}}>Paid</option>
+        <option value="shipped" {{if eq .Order.Status "shipped"}}selected{{end}}>Shipped</option>
+        <option value="delivered" {{if eq .Order.Status "delivered"}}selected{{end}}>Delivered</option>
+        <option value="cancelled" {{if eq .Order.Status "cancelled"}}selected{{end}}>Cancelled</option>
+      </select>
+      <button class="btn">Update</button>
+    </form>
+    <a href="/admin/orders" class="link">← All orders</a>
+  </aside>
+</div>
+{{template "admin-nav-end" .}}
+{{end}}

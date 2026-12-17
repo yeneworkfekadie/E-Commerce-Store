@@ -1,0 +1,58 @@
+{{define "content-payment"}}
+<div class="page-head"><h1>Complete payment</h1></div>
+
+<div class="checkout-layout">
+  <div class="payment-box">
+    <h2>Order {{.Order.OrderNumber}}</h2>
+    <p class="price-large">{{money .Order.TotalCents}}</p>
+    <div id="payment-element"></div>
+    <div id="payment-message" class="error"></div>
+    <button id="pay-button" class="btn btn-large btn-block">Pay now</button>
+  </div>
+
+  <aside class="cart-summary">
+    <h2>Items</h2>
+    {{range .Order.Items}}
+    <div class="summary-item"><span>{{.Qty}} × {{.Name}}</span><span>{{money (mul .PriceCents .Qty)}}</span></div>
+    {{end}}
+    <hr>
+    <div class="summary-row"><span>Subtotal</span><span>{{money .Order.SubtotalCents}}</span></div>
+    {{if gt .Order.DiscountCents 0}}<div class="summary-row discount"><span>Discount</span><span>−{{money .Order.DiscountCents}}</span></div>{{end}}
+    <div class="summary-row"><span>Shipping</span><span>{{money .Order.ShippingCents}}</span></div>
+    <div class="summary-row total"><span>Total</span><span>{{money .Order.TotalCents}}</span></div>
+  </aside>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var stripe = Stripe('{{.StripeKey}}');
+  fetch('/checkout/pay/{{.Order.OrderNumber}}/intent', {method: 'POST'})
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var elements = stripe.elements({clientSecret: data.client_secret});
+      var paymentElement = elements.create('payment');
+      paymentElement.mount('#payment-element');
+      document.getElementById('pay-button').addEventListener('click', function () {
+        var msg = document.getElementById('payment-message');
+        msg.textContent = '';
+        stripe.confirmPayment({
+          elements: elements,
+          confirmParams: {return_url: window.location.origin + '/checkout/pay/{{.Order.OrderNumber}}/return'},
+          redirect: 'if_required'
+        }).then(function (result) {
+          if (result.error) {
+            msg.textContent = result.error.message;
+          } else {
+            // confirm server-side
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/checkout/pay/{{.Order.OrderNumber}}/confirm';
+            document.body.appendChild(form);
+            form.submit();
+          }
+        });
+      });
+    });
+});
+</script>
+{{end}}

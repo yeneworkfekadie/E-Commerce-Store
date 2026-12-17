@@ -1,0 +1,82 @@
+{{define "product-card"}}
+<article class="product-card">
+  <a href="/products/{{.Slug}}" class="product-img">
+    <img src="{{pimg .}}" alt="{{.Name}}" loading="lazy">
+    {{if .Featured}}<span class="tag">Featured</span>{{end}}
+  </a>
+  <div class="product-info">
+    <a href="/products/{{.Slug}}" class="product-name">{{.Name}}</a>
+    <div class="product-rating">{{stars .RatingAvg}} <span class="muted">({{.RatingCount}})</span></div>
+    <div class="product-price">
+      {{money .PriceCents}}
+      {{if gt .CompareAtCents 0}}<span class="compare">{{money .CompareAtCents}}</span>{{end}}
+    </div>
+    {{if eq .Stock 0}}<span class="oos">Out of stock</span>{{else}}
+    <form action="/cart/add" method="post" class="add-cart-form">
+      <input type="hidden" name="product_id" value="{{.ID.Hex}}">
+      <input type="hidden" name="qty" value="1">
+      <button class="btn btn-small">Add to cart</button>
+    </form>
+    {{end}}
+  </div>
+</article>
+{{end}}
+
+{{define "content-products"}}
+<div class="page-head">
+  <h1>{{if .Category}}{{.Category.Name}}{{else if .Search}}Results for "{{.Search}}"{{else}}All products{{end}}</h1>
+  <span class="muted">{{.Total}} product{{if ne .Total 1}}s{{end}}</span>
+</div>
+
+<div class="shop-layout">
+  <aside class="filters">
+    <form method="get" action="/products" class="filter-form">
+      {{if .Category}}<input type="hidden" name="category" value="{{.Category.ID.Hex}}">{{end}}
+      <label>Search
+        <input type="search" name="q" value="{{.Search}}" placeholder="Keywords…">
+      </label>
+      <label>Min price ($)
+        <input type="number" name="min" value="{{.Min}}" min="0" step="1">
+      </label>
+      <label>Max price ($)
+        <input type="number" name="max" value="{{.Max}}" min="0" step="1">
+      </label>
+      <label>Sort by
+        <select name="sort">
+          <option value="" {{if eq .Sort ""}}selected{{end}}>Newest</option>
+          <option value="price_asc" {{if eq .Sort "price_asc"}}selected{{end}}>Price: low to high</option>
+          <option value="price_desc" {{if eq .Sort "price_desc"}}selected{{end}}>Price: high to low</option>
+          <option value="rating" {{if eq .Sort "rating"}}selected{{end}}>Top rated</option>
+        </select>
+      </label>
+      <button class="btn">Apply</button>
+      <a href="/products" class="link">Reset</a>
+    </form>
+    <nav class="cat-list">
+      <a href="/products" {{if not .Category}}class="active"{{end}}>All categories</a>
+      {{range .Categories}}<a href="/products?category={{.ID.Hex}}" {{if and $.Category (eq $.Category.ID.Hex .ID.Hex)}}class="active"{{end}}>{{.Name}}</a>{{end}}
+    </nav>
+  </aside>
+
+  <div class="shop-main">
+    {{if .Products}}
+    <div class="product-grid">
+      {{range .Products}}{{template "product-card" .}}{{end}}
+    </div>
+    {{if gt .Pages 1}}
+    <nav class="pagination">
+      {{if gt .CurPage 1}}<a href="/products?category={{if .Category}}{{.Category.ID.Hex}}{{end}}&q={{.Search}}&min={{.Min}}&max={{.Max}}&sort={{.Sort}}&page={{sub .CurPage 1}}" class="btn btn-small">← Prev</a>{{end}}
+      <span>Page {{.CurPage}} of {{.Pages}}</span>
+      {{if lt .CurPage .Pages}}<a href="/products?category={{if .Category}}{{.Category.ID.Hex}}{{end}}&q={{.Search}}&min={{.Min}}&max={{.Max}}&sort={{.Sort}}&page={{add .CurPage 1}}" class="btn btn-small">Next →</a>{{end}}
+    </nav>
+    {{end}}
+    {{else}}
+    <div class="empty-state">
+      <h2>No products found</h2>
+      <p>Try adjusting your filters or search terms.</p>
+      <a href="/products" class="btn">Browse all</a>
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}

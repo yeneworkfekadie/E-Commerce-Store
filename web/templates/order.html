@@ -1,0 +1,42 @@
+{{define "content-order"}}
+<div class="page-head"><h1>Order {{.Order.OrderNumber}}</h1></div>
+
+{{if .Paid}}<div class="alert alert-success">Thank you! Your payment was successful.</div>{{end}}
+
+<div class="order-layout">
+  <div class="order-main">
+    <h2>Items</h2>
+    {{range .Order.Items}}
+    <div class="order-item">
+      <img src="{{if .Image}}{{.Image}}{{else}}https://picsum.photos/seed/{{.ProductID.Hex}}/100/75{{end}}" alt="{{.Name}}">
+      <div>
+        <a href="#">{{.Name}}</a>
+        <span class="muted">{{.Qty}} × {{money .PriceCents}}</span>
+      </div>
+      <span>{{money (mul .PriceCents .Qty)}}</span>
+    </div>
+    {{end}}
+
+    <h2>Shipping address</h2>
+    <address>
+      {{.Order.ShippingAddress.Name}}<br>
+      {{.Order.ShippingAddress.Line1}}<br>
+      {{if .Order.ShippingAddress.Line2}}{{.Order.ShippingAddress.Line2}}<br>{{end}}
+      {{.Order.ShippingAddress.City}}, {{.Order.ShippingAddress.State}} {{.Order.ShippingAddress.Zip}}<br>
+      {{.Order.ShippingAddress.Country}}
+    </address>
+  </div>
+
+  <aside class="cart-summary">
+    <h2>Summary</h2>
+    <div class="summary-row"><span>Status</span><span class="status status-{{.Order.Status}}">{{.Order.Status}}</span></div>
+    <div class="summary-row"><span>Placed</span><span>{{timeago .Order.CreatedAt}}</span></div>
+    <div class="summary-row"><span>Subtotal</span><span>{{money .Order.SubtotalCents}}</span></div>
+    {{if gt .Order.DiscountCents 0}}<div class="summary-row discount"><span>Discount{{if .Order.CouponCode}} ({{.Order.CouponCode}}){{end}}</span><span>−{{money .Order.DiscountCents}}</span></div>{{end}}
+    <div class="summary-row"><span>Shipping</span><span>{{money .Order.ShippingCents}}</span></div>
+    <div class="summary-row total"><span>Total</span><span>{{money .Order.TotalCents}}</span></div>
+    <a href="/products" class="btn">Continue shopping</a>
+    {{if .User}}<a href="/account" class="link">View all orders →</a>{{end}}
+  </aside>
+</div>
+{{end}}

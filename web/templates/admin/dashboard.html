@@ -1,0 +1,47 @@
+{{define "content-admin_dashboard"}}
+{{template "admin-nav" .}}
+<h1>Dashboard</h1>
+<div class="stat-grid">
+  <div class="stat-card"><span class="stat-num">{{.ProductCount}}</span><span>Products</span></div>
+  <div class="stat-card"><span class="stat-num">{{.OrderCount}}</span><span>Orders</span></div>
+  <div class="stat-card"><span class="stat-num">{{.UserCount}}</span><span>Users</span></div>
+  <div class="stat-card"><span class="stat-num">{{money .Revenue}}</span><span>Revenue</span></div>
+</div>
+
+<div class="admin-cols">
+  <section>
+    <h2>Recent orders</h2>
+    <table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+        {{range .RecentOrders}}
+        <tr>
+          <td><a href="/admin/orders/{{.ID.Hex}}">{{.OrderNumber}}</a></td>
+          <td>{{.Email}}</td>
+          <td>{{money .TotalCents}}</td>
+          <td><span class="status status-{{.Status}}">{{.Status}}</span></td>
+        </tr>
+        {{else}}<tr><td colspan="4" class="muted">No orders yet</td></tr>{{end}}
+      </tbody>
+    </table>
+    <a href="/admin/orders" class="link">View all →</a>
+  </section>
+  <section>
+    <h2>Recent products</h2>
+    <table class="table">
+      <thead><tr><th>Name</th><th>Price</th><th>Stock</th></tr></thead>
+      <tbody>
+        {{range .RecentProducts}}
+        <tr>
+          <td><a href="/admin/products/{{.ID.Hex}}/edit">{{.Name}}</a></td>
+          <td>{{money .PriceCents}}</td>
+          <td>{{.Stock}}</td>
+        </tr>
+        {{else}}<tr><td colspan="3" class="muted">No products yet</td></tr>{{end}}
+      </tbody>
+    </table>
+    <a href="/admin/products" class="link">View all →</a>
+  </section>
+</div>
+{{template "admin-nav-end" .}}
+{{end}}

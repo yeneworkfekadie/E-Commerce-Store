@@ -1,0 +1,62 @@
+{{define "cart-page"}}
+<div id="cart-page" class="cart-layout">
+  {{if .CartView.Lines}}
+  <div class="cart-items">
+    {{range .CartView.Lines}}
+    <div class="cart-item">
+      <img src="{{if .Product.Images}}{{index .Product.Images 0}}{{else}}https://picsum.photos/seed/{{.Product.Slug}}/200/150{{end}}" alt="{{.Product.Name}}" class="cart-thumb">
+      <div class="cart-item-info">
+        <a href="/products/{{.Product.Slug}}" class="product-name">{{.Product.Name}}</a>
+        <span class="muted">{{money .Product.PriceCents}} each</span>
+        <form action="/cart/item/{{.Product.ID.Hex}}" method="post" class="qty-form" hx-post="/cart/item/{{.Product.ID.Hex}}" hx-target="#cart-page" hx-swap="outerHTML">
+          <input type="number" name="qty" value="{{.Item.Qty}}" min="0" max="99" class="qty-input">
+          <button class="btn btn-small">Update</button>
+        </form>
+      </div>
+      <div class="cart-item-right">
+        <span class="line-total">{{money .LineTotal}}</span>
+        <form action="/cart/item/{{.Product.ID.Hex}}/remove" method="post" hx-post="/cart/item/{{.Product.ID.Hex}}/remove" hx-target="#cart-page" hx-swap="outerHTML">
+          <button class="link-btn danger">Remove</button>
+        </form>
+      </div>
+    </div>
+    {{end}}
+    <form action="/cart/clear" method="post" hx-post="/cart/clear" hx-target="#cart-page" hx-swap="outerHTML">
+      <button class="link-btn">Clear cart</button>
+    </form>
+  </div>
+
+  <aside class="cart-summary">
+    <h2>Order summary</h2>
+    <div class="summary-row"><span>Subtotal</span><span>{{money .CartView.Subtotal}}</span></div>
+    {{if gt .CartView.Discount 0}}<div class="summary-row discount"><span>Discount{{if .CartView.Cart.CouponCode}} ({{.CartView.Cart.CouponCode}}){{end}}</span><span>−{{money .CartView.Discount}}</span></div>{{end}}
+    <div class="summary-row"><span>Shipping</span><span>{{if eq .CartView.Shipping 0}}Free{{else}}{{money .CartView.Shipping}}{{end}}</span></div>
+    <div class="summary-row total"><span>Total</span><span>{{money .CartView.Total}}</span></div>
+
+    {{if .CartView.FreeShip}}<p class="free-ship">🎉 You get free shipping!</p>{{end}}
+
+    <form action="/cart/coupon" method="post" class="coupon-form" hx-post="/cart/coupon" hx-target="#cart-page" hx-swap="outerHTML">
+      <input type="text" name="coupon" placeholder="Coupon code" value="{{.CartView.Cart.CouponCode}}">
+      <button class="btn btn-small">Apply</button>
+    </form>
+    {{if .CartView.CouponMsg}}<p class="error">{{.CartView.CouponMsg}}</p>{{end}}
+    {{if not .CartView.CouponOK}}<p class="muted small">Try code <strong>WELCOME10</strong> for 10% off.</p>{{end}}
+
+    <a href="/checkout" class="btn btn-large btn-block">Proceed to checkout</a>
+    <a href="/products" class="link">← Continue shopping</a>
+  </aside>
+  {{else}}
+  <div class="empty-state">
+    <h1>Your cart is empty</h1>
+    <p>Looks like you haven't added anything yet.</p>
+    <a href="/products" class="btn">Start shopping</a>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+
+{{define "content-cart"}}
+<div class="page-head"><h1>Shopping cart</h1></div>
+{{template "cart-page" .}}
+{{end}}

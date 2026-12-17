@@ -1,0 +1,60 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{if eq .Page "home"}}Shop | Quality Goods{{else}}{{pagetitle .Page}} | Shop{{end}}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  {{if .StripeOn}}<script src="https://js.stripe.com/v3/" defer></script>{{end}}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="logo">Shop</a>
+      <nav class="main-nav">
+        <a href="/products">All Products</a>
+        {{range .Categories}}<a href="/products?category={{.ID.Hex}}">{{.Name}}</a>{{end}}
+      </nav>
+      <div class="header-actions">
+        <form action="/products" method="get" class="search-form">
+          <input type="search" name="q" placeholder="Search products…" value="{{index .Query "q"}}">
+        </form>
+        <a href="/wishlist" class="icon-link" title="Wishlist">♡</a>
+        <a href="/cart" class="icon-link cart-link" title="Cart">
+          🛒<span id="cart-count" class="badge">{{.CartCount}}</span>
+        </a>
+        {{if .User}}
+          <div class="user-menu">
+            <a href="/account" class="icon-link" title="Account">👤</a>
+            <form action="/logout" method="post" class="inline"><button class="link-btn" title="Logout">⎋</button></form>
+            {{if eq .User.Role "admin"}}<a href="/admin" class="admin-link">Admin</a>{{end}}
+          </div>
+        {{else}}
+          <a href="/login" class="btn btn-ghost">Sign in</a>
+        {{end}}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {{.ContentHTML}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© {{now}} Shop. Built with Go, Fiber, MongoDB & htmx.</p>
+    </div>
+  </footer>
+</body>
+</html>
+{{end}}
+
+{{define "content-error404"}}
+<div class="empty-state">
+  <h1>404 — Page not found</h1>
+  <p>The page you're looking for doesn't exist.</p>
+  <a href="/" class="btn">Back to shop</a>
+</div>
+{{end}}

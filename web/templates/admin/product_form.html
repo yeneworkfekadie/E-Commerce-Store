@@ -1,0 +1,32 @@
+{{define "content-admin_product_form"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>{{if .IsNew}}New product{{else}}Edit product{{end}}</h1></div>
+
+{{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+
+<form method="post" action="{{if .IsNew}}/admin/products/new{{else}}/admin/products/{{.Product.ID.Hex}}{{end}}" class="admin-form">
+  <label>Name *<input type="text" name="name" value="{{.Product.Name}}" required></label>
+  <label>Description<textarea name="description" rows="4">{{.Product.Description}}</textarea></label>
+  <div class="form-grid">
+    <label>Price ($) *<input type="number" name="price" step="0.01" min="0" value="{{dollars .Product.PriceCents}}" required></label>
+    <label>Compare-at price ($)<input type="number" name="compare_at" step="0.01" min="0" value="{{if gt .Product.CompareAtCents 0}}{{dollars .Product.CompareAtCents}}{{end}}"></label>
+    <label>Stock<input type="number" name="stock" min="0" value="{{.Product.Stock}}"></label>
+    <label>Category
+      <select name="category_id">
+        <option value="">— none —</option>
+        {{range .Categories}}<option value="{{.ID.Hex}}" {{if eq .ID.Hex $.Product.CategoryID.Hex}}{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </label>
+  </div>
+  <label>Image URLs <span class="muted small">(one per line)</span>
+    <textarea name="images" rows="3" placeholder="https://…">{{range .Product.Images}}{{.}}
+{{end}}</textarea>
+  </label>
+  <label class="checkbox"><input type="checkbox" name="featured" {{if .Product.Featured}}checked{{end}}> Featured product</label>
+  <div class="form-actions">
+    <button class="btn">Save</button>
+    <a href="/admin/products" class="btn btn-ghost">Cancel</a>
+  </div>
+</form>
+{{template "admin-nav-end" .}}
+{{end}}

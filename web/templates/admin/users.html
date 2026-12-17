@@ -1,0 +1,30 @@
+{{define "content-admin_users"}}
+{{template "admin-nav" .}}
+<div class="page-head"><h1>Users</h1></div>
+
+<table class="table">
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead>
+  <tbody>
+    {{range .Users}}
+    <tr>
+      <td>{{.Name}}</td>
+      <td>{{.Email}}</td>
+      <td><span class="status status-{{.Role}}">{{.Role}}</span></td>
+      <td>{{timeago .CreatedAt}}</td>
+      <td>
+        {{if ne .Role "admin"}}
+        <form method="post" action="/admin/users/{{.ID.Hex}}/role" class="inline">
+          <button class="link-btn">Make admin</button>
+        </form>
+        {{else}}
+        <form method="post" action="/admin/users/{{.ID.Hex}}/role" class="inline" onsubmit="return confirm('Remove admin role?')">
+          <button class="link-btn danger">Remove admin</button>
+        </form>
+        {{end}}
+      </td>
+    </tr>
+    {{else}}<tr><td colspan="5" class="muted">No users</td></tr>{{end}}
+  </tbody>
+</table>
+{{template "admin-nav-end" .}}
+{{end}}

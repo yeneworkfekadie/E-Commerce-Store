@@ -1,0 +1,45 @@
+{{define "content-checkout"}}
+<div class="page-head"><h1>Checkout</h1></div>
+
+{{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+
+<div class="checkout-layout">
+  <form action="/checkout" method="post" class="checkout-form">
+    <h2>Shipping address</h2>
+    <div class="form-grid">
+      <label>Full name *<input type="text" name="name" value="{{if .Address}}{{.Address.Name}}{{end}}{{if .User}}{{if not .Address}}{{.User.Name}}{{end}}{{end}}" required></label>
+      <label>Address line 1 *<input type="text" name="line1" value="{{if .Address}}{{.Address.Line1}}{{end}}" required></label>
+      <label>Address line 2<input type="text" name="line2" value="{{if .Address}}{{.Address.Line2}}{{end}}"></label>
+      <label>City *<input type="text" name="city" value="{{if .Address}}{{.Address.City}}{{end}}" required></label>
+      <label>State / Province<input type="text" name="state" value="{{if .Address}}{{.Address.State}}{{end}}"></label>
+      <label>ZIP / Postal code *<input type="text" name="zip" value="{{if .Address}}{{.Address.Zip}}{{end}}" required></label>
+      <label>Country *<input type="text" name="country" value="{{if .Address}}{{.Address.Country}}{{else}}United States{{end}}" required></label>
+    </div>
+
+    <h2>Payment</h2>
+    {{if .StripeOn}}
+      <p class="muted">You'll be redirected to a secure Stripe payment page after placing your order.</p>
+    {{else}}
+      <p class="muted">Demo mode: no payment keys configured — orders complete immediately.</p>
+    {{end}}
+
+    <button class="btn btn-large btn-block">Place order — {{money .CartView.Total}}</button>
+    <a href="/cart" class="link">← Back to cart</a>
+  </form>
+
+  <aside class="cart-summary">
+    <h2>Order summary</h2>
+    {{range .CartView.Lines}}
+    <div class="summary-item">
+      <span>{{.Item.Qty}} × {{.Product.Name}}</span>
+      <span>{{money .LineTotal}}</span>
+    </div>
+    {{end}}
+    <hr>
+    <div class="summary-row"><span>Subtotal</span><span>{{money .CartView.Subtotal}}</span></div>
+    {{if gt .CartView.Discount 0}}<div class="summary-row discount"><span>Discount</span><span>−{{money .CartView.Discount}}</span></div>{{end}}
+    <div class="summary-row"><span>Shipping</span><span>{{if eq .CartView.Shipping 0}}Free{{else}}{{money .CartView.Shipping}}{{end}}</span></div>
+    <div class="summary-row total"><span>Total</span><span>{{money .CartView.Total}}</span></div>
+  </aside>
+</div>
+{{end}}
