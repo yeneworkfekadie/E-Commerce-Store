@@ -240,6 +240,23 @@ func (s *Store) Products(ctx context.Context, f ProductFilter) ([]models.Product
 	return products, count, cur.All(ctx, &products)
 }
 
+// LowStockProducts returns products at or below the stock threshold, either
+// at product level or on any variant.
+func (s *Store) LowStockProducts(ctx context.Context, threshold int) ([]models.Product, error) {
+	filter := bson.M{"$or": []bson.M{
+		{"stock": bson.M{"$lte": threshold}},
+		{"variants": bson.M{"$elemMatch": bson.M{"stock": bson.M{"$lte": threshold}}}},
+	}}
+	cur, err := s.db.Collection("products").Find(ctx, filter,
+		options.Find().SetSort(bson.D{{Key: "stock", Value: 1}}).SetLimit(20))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var products []models.Product
+	return products, cur.All(ctx, &products)
+}
+
 func (s *Store) FeaturedProducts(ctx context.Context, limit int64) ([]models.Product, error) {
 	cur, err := s.db.Collection("products").Find(ctx,
 		bson.M{"featured": true},
