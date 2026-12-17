@@ -52,12 +52,13 @@ type CartItem struct {
 }
 
 type Cart struct {
-	ID         bson.ObjectID  `bson:"_id,omitempty" json:"id"`
-	Key        string         `bson:"key" json:"key"`
-	UserID     *bson.ObjectID `bson:"user_id,omitempty" json:"user_id,omitempty"`
-	Items      []CartItem     `bson:"items" json:"items"`
-	CouponCode string         `bson:"coupon_code" json:"coupon_code"`
-	UpdatedAt  time.Time      `bson:"updated_at" json:"updated_at"`
+	ID             bson.ObjectID  `bson:"_id,omitempty" json:"id"`
+	Key            string         `bson:"key" json:"key"`
+	UserID         *bson.ObjectID `bson:"user_id,omitempty" json:"user_id,omitempty"`
+	Items          []CartItem     `bson:"items" json:"items"`
+	CouponCode     string         `bson:"coupon_code" json:"coupon_code"`
+	UpdatedAt      time.Time      `bson:"updated_at" json:"updated_at"`
+	ReminderSentAt *time.Time     `bson:"reminder_sent_at,omitempty" json:"reminder_sent_at,omitempty"`
 }
 
 type Address struct {

@@ -98,6 +98,15 @@ func (s *EmailService) OrderConfirmation(to string, orderNumber string, items []
 	}
 }
 
+// AbandonedCart reminds a customer about items left in their cart.
+func (s *EmailService) AbandonedCart(to string, items []string, total, cartURL string) {
+	body := fmt.Sprintf("Hi,\n\nYou left these items in your cart:\n\n%s\n\nEstimated total: %s\n\nComplete your order anytime: %s\n\n— The Shop team",
+		strings.Join(items, "\n"), total, cartURL)
+	if err := s.Send(to, "You left something in your cart", body); err != nil {
+		log.Printf("email abandoned cart: %v", err)
+	}
+}
+
 // OrderStatusNotification emails the customer about a status change.
 func (s *EmailService) OrderStatusNotification(to, orderNumber, status string) {
 	body := fmt.Sprintf("Hi,\n\nYour order %s status is now: %s.\n\nTrack it anytime in your account.\n\n— The Shop team",

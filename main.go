@@ -12,6 +12,7 @@ import (
 	"ecommerce/internal/config"
 	"ecommerce/internal/db"
 	"ecommerce/internal/handlers"
+	"ecommerce/internal/jobs"
 	"ecommerce/internal/middleware"
 	"ecommerce/internal/models"
 	"ecommerce/internal/services"
@@ -83,6 +84,9 @@ func main() {
 	}
 
 	h := handlers.New(st, stripeSvc, emailSvc, cfg, tmpl)
+
+	jobs.StartCartReminders(context.Background(), st, emailSvc, cfg.AppURL,
+		time.Duration(cfg.CartReminderHours)*time.Hour)
 
 	app := fiber.New(fiber.Config{
 		BodyLimit: 4 * 1024 * 1024,

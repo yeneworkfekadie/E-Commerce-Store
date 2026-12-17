@@ -17,7 +17,7 @@ A full-stack e-commerce platform built with **Go (Fiber)**, **MongoDB**, and **h
 - **Checkout** — address capture, order summary, Stripe PaymentIntent flow (instant demo checkout when no keys are set)
 - **Payments** — signature-verified Stripe webhook (`/webhooks/stripe`) finalizes paid orders server-side
 - **Accounts** — register/login (bcrypt + sessions), order history, profile & password update, wishlist page
-- **Email** — order confirmations and shipping notifications via SMTP, console fallback
+- **Email** — order confirmations, shipping notifications, and abandoned-cart reminders via SMTP, console fallback
 - **Admin dashboard** — sales stats & revenue, product/category CRUD, order status management (auto stock restore on cancel), user role management, coupon CRUD, review moderation
 - **Coupons** — percent or fixed-amount discounts with minimum order and expiry support
 - **Security** — CSRF origin checks, login rate limiting, security headers + CSP
@@ -77,7 +77,9 @@ and set `STRIPE_WEBHOOK_SECRET` to the signing secret Stripe provides.
 
 ## Email
 
-Order confirmations and shipping notifications are sent when `SMTP_HOST` is configured (works with any SMTP relay — Gmail app password, SES, Mailgun, etc.). With no SMTP config, emails are logged to the console instead.
+Order confirmations, shipping notifications, and abandoned-cart reminders are sent when `SMTP_HOST` is configured (works with any SMTP relay — Gmail app password, SES, Mailgun, etc.). With no SMTP config, emails are logged to the console instead.
+
+Abandoned-cart reminders go to registered users whose cart hasn't changed for `CART_REMINDER_HOURS` (default 24); a background job checks every 30 minutes. Set `APP_URL` to your public origin so email links point at the real site.
 
 ## Project layout
 

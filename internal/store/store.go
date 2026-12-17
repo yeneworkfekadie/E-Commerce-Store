@@ -285,6 +285,33 @@ func (s *Store) DeleteCart(ctx context.Context, key string) error {
 	return err
 }
 
+// StaleCarts returns registered-user carts with items untouched since cutoff
+// that haven't had a reminder sent yet.
+func (s *Store) StaleCarts(ctx context.Context, cutoff time.Time) ([]models.Cart, error) {
+	filter := bson.M{
+		"user_id":          bson.M{"$ne": nil},
+		"items.0":          bson.M{"$exists": true},
+		"updated_at":       bson.M{"$lt": cutoff},
+		"reminder_sent_at": bson.M{"$exists": false},
+	}
+	cur, err := s.db.Collection("carts").Find(ctx, filter,
+		options.Find().SetSort(bson.D{{Key: "updated_at", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var carts []models.Cart
+	return carts, cur.All(ctx, &carts)
+}
+
+func (s *Store) MarkCartReminderSent(ctx context.Context, key string) error {
+	now := time.Now()
+	_, err := s.db.Collection("carts").UpdateOne(ctx,
+		bson.M{"key": key},
+		bson.M{"$set": bson.M{"reminder_sent_at": now}})
+	return err
+}
+
 func (s *Store) MergeCart(ctx context.Context, fromKey, toKey string, userID *bson.ObjectID) error {
 	from, err := s.CartByKey(ctx, fromKey)
 	if err != nil {
