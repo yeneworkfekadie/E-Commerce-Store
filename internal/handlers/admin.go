@@ -1,0 +1,324 @@
+package handlers
+
+import (
+	"strconv"
+	"strings"
+
+	"ecommerce/internal/middleware"
+	"ecommerce/internal/models"
+	"ecommerce/internal/store"
+
+	"github.com/gofiber/fiber/v2"
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
+
+// ---------- Dashboard ----------
+
+func (h *Handlers) AdminDashboard(c *fiber.Ctx) error {
+	ctx := c.Context()
+	products, productCount, _ := h.store.Products(ctx, store.ProductFilter{PerPage: 5})
+	orders, orderCount, _ := h.store.Orders(ctx, 0, 5)
+	users, _ := h.store.Users(ctx, 0, 5)
+	userCount, _ := h.store.UserCount(ctx)
+	revenue, _ := h.store.Revenue(ctx)
+	return h.render(c, "admin_dashboard", fiber.Map{
+		"RecentProducts": products,
+		"RecentOrders":   orders,
+		"RecentUsers":    users,
+		"ProductCount":   productCount,
+		"OrderCount":     orderCount,
+		"UserCount":      userCount,
+		"Revenue":        revenue,
+	})
+}
+
+// ---------- Products ----------
+
+func (h *Handlers) AdminProducts(c *fiber.Ctx) error {
+	f := store.ProductFilter{Page: pageParam(c), PerPage: 20}
+	if cid := c.Query("category"); cid != "" {
+		if id, err := bson.ObjectIDFromHex(cid); err == nil {
+			f.CategoryID = id
+		}
+	}
+	products, total, err := h.store.Products(c.Context(), f)
+	if err != nil {
+		return c.Status(500).SendString("Database error")
+	}
+	pages := int((total + int64(f.PerPage) - 1) / int64(f.PerPage))
+	return h.render(c, "admin_products", fiber.Map{
+		"Products": products, "Total": total, "CurPage": f.Page, "Pages": pages,
+	})
+}
+
+func (h *Handlers) AdminProductForm(c *fiber.Ctx) error {
+	var p *models.Product
+	var err error
+	if id := c.Params("id"); id != "" {
+		oid, e := bson.ObjectIDFromHex(id)
+		if e != nil {
+			return c.Status(400).SendString("Bad id")
+		}
+		p, err = h.store.ProductByID(c.Context(), oid)
+		if err != nil {
+			return c.Status(404).SendString("Product not found")
+		}
+	}
+	if p == nil {
+		p = &models.Product{Stock: 0}
+	}
+	cats, _ := h.store.Categories(c.Context())
+	return h.render(c, "admin_product_form", fiber.Map{
+		"Product": p, "Categories": cats, "IsNew": c.Params("id") == "",
+	})
+}
+
+func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
+	var p *models.Product
+	isNew := c.Params("id") == ""
+	if isNew {
+		p = &models.Product{}
+	} else {
+		oid, err := bson.ObjectIDFromHex(c.Params("id"))
+		if err != nil {
+			return c.Status(400).SendString("Bad id")
+		}
+		var err2 error
+		p, err2 = h.store.ProductByID(c.Context(), oid)
+		if err2 != nil {
+			return c.Status(404).SendString("Product not found")
+		}
+	}
+
+	p.Name = strings.TrimSpace(c.FormValue("name"))
+	p.Description = c.FormValue("description")
+	p.PriceCents = parseDollars(c.FormValue("price"))
+	p.CompareAtCents = parseDollars(c.FormValue("compare_at"))
+	p.Stock, _ = strconv.Atoi(c.FormValue("stock"))
+	p.Featured = c.FormValue("featured") == "on"
+	if cid := c.FormValue("category_id"); cid != "" {
+		if id, err := bson.ObjectIDFromHex(cid); err == nil {
+			p.CategoryID = id
+		}
+	}
+	images := c.FormValue("images")
+	p.Images = nil
+	for _, img := range strings.Split(images, "\n") {
+		if s := strings.TrimSpace(img); s != "" {
+			p.Images = append(p.Images, s)
+		}
+	}
+	if p.Slug == "" || isNew {
+		p.Slug = slugify(p.Name)
+		// ensure uniqueness
+		base := p.Slug
+		for i := 2; ; i++ {
+			if _, err := h.store.ProductBySlug(c.Context(), p.Slug); err != nil {
+				break
+			}
+			p.Slug = base + "-" + strconv.Itoa(i)
+		}
+	}
+	if p.Name == "" || p.PriceCents <= 0 {
+		return h.render(c, "admin_product_form", fiber.Map{
+			"Product": p, "Error": "Name and a valid price are required.", "IsNew": isNew,
+		})
+	}
+
+	var err error
+	if isNew {
+		err = h.store.CreateProduct(c.Context(), p)
+	} else {
+		err = h.store.UpdateProduct(c.Context(), p)
+	}
+	if err != nil {
+		return c.Status(500).SendString("Save failed: " + err.Error())
+	}
+	return c.Redirect("/admin/products")
+}
+
+func (h *Handlers) AdminDeleteProduct(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	h.store.DeleteProduct(c.Context(), id)
+	return c.Redirect("/admin/products")
+}
+
+// ---------- Categories ----------
+
+func (h *Handlers) AdminCategories(c *fiber.Ctx) error {
+	cats, _ := h.store.Categories(c.Context())
+	return h.render(c, "admin_categories", fiber.Map{"Categories": cats})
+}
+
+func (h *Handlers) AdminSaveCategory(c *fiber.Ctx) error {
+	var cat *models.Category
+	if id := c.Params("id"); id != "" {
+		oid, err := bson.ObjectIDFromHex(id)
+		if err != nil {
+			return c.Status(400).SendString("Bad id")
+		}
+		cat, err = h.store.CategoryByID(c.Context(), oid)
+		if err != nil {
+			return c.Status(404).SendString("Category not found")
+		}
+	} else {
+		cat = &models.Category{}
+	}
+	cat.Name = strings.TrimSpace(c.FormValue("name"))
+	cat.Description = c.FormValue("description")
+	cat.Image = c.FormValue("image")
+	if cat.Slug == "" {
+		cat.Slug = slugify(cat.Name)
+	}
+	if cat.Name == "" {
+		return c.Status(400).SendString("Name required")
+	}
+	var err error
+	if c.Params("id") == "" {
+		err = h.store.CreateCategory(c.Context(), cat)
+	} else {
+		err = h.store.UpdateCategory(c.Context(), cat)
+	}
+	if err != nil {
+		return c.Status(500).SendString("Save failed: " + err.Error())
+	}
+	return c.Redirect("/admin/categories")
+}
+
+func (h *Handlers) AdminDeleteCategory(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	h.store.DeleteCategory(c.Context(), id)
+	return c.Redirect("/admin/categories")
+}
+
+// ---------- Orders ----------
+
+func (h *Handlers) AdminOrders(c *fiber.Ctx) error {
+	page := pageParam(c)
+	orders, total, _ := h.store.Orders(c.Context(), int64((page-1)*20), 20)
+	pages := int((total + 19) / 20)
+	return h.render(c, "admin_orders", fiber.Map{"Orders": orders, "CurPage": page, "Pages": pages, "Total": total})
+}
+
+func (h *Handlers) AdminOrderDetail(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	order, err := h.store.OrderByID(c.Context(), id)
+	if err != nil {
+		return c.Status(404).SendString("Order not found")
+	}
+	return h.render(c, "admin_order_detail", fiber.Map{"Order": order})
+}
+
+// ---------- Users ----------
+
+func (h *Handlers) AdminUsers(c *fiber.Ctx) error {
+	users, _ := h.store.Users(c.Context(), 0, 200)
+	return h.render(c, "admin_users", fiber.Map{"Users": users})
+}
+
+func (h *Handlers) AdminToggleRole(c *fiber.Ctx) error {
+	me := middleware.CurrentUser(c, h.store)
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	if me != nil && me.ID == id {
+		return c.Redirect("/admin/users") // can't demote yourself
+	}
+	u, err := h.store.UserByID(c.Context(), id)
+	if err != nil {
+		return c.Status(404).SendString("User not found")
+	}
+	if u.Role == models.RoleAdmin {
+		u.Role = models.RoleCustomer
+	} else {
+		u.Role = models.RoleAdmin
+	}
+	h.store.UpdateUser(c.Context(), u)
+	return c.Redirect("/admin/users")
+}
+
+// ---------- Coupons ----------
+
+func (h *Handlers) AdminCoupons(c *fiber.Ctx) error {
+	coupons, _ := h.store.Coupons(c.Context())
+	return h.render(c, "admin_coupons", fiber.Map{"Coupons": coupons})
+}
+
+func (h *Handlers) AdminSaveCoupon(c *fiber.Ctx) error {
+	var coupon *models.Coupon
+	if id := c.Params("id"); id != "" {
+		oid, err := bson.ObjectIDFromHex(id)
+		if err != nil {
+			return c.Status(400).SendString("Bad id")
+		}
+		coupon, err = h.store.CouponByID(c.Context(), oid)
+		if err != nil {
+			return c.Status(404).SendString("Coupon not found")
+		}
+	} else {
+		coupon = &models.Coupon{Active: true}
+	}
+	coupon.Code = strings.ToUpper(strings.TrimSpace(c.FormValue("code")))
+	typ := c.FormValue("type")
+	if typ == string(models.CouponFixed) {
+		coupon.Type = models.CouponFixed
+		coupon.Value = parseDollars(c.FormValue("value"))
+	} else {
+		coupon.Type = models.CouponPercent
+		v, _ := strconv.ParseInt(c.FormValue("value"), 10, 64)
+		if v > 100 {
+			v = 100
+		}
+		coupon.Value = v
+	}
+	coupon.MinOrderCents = parseDollars(c.FormValue("min_order"))
+	coupon.Active = c.FormValue("active") == "on" || c.FormValue("active") == "true" || c.Params("id") == ""
+	if coupon.Code == "" || coupon.Value <= 0 {
+		return c.Status(400).SendString("Code and value required")
+	}
+	var err error
+	if c.Params("id") == "" {
+		err = h.store.CreateCoupon(c.Context(), coupon)
+	} else {
+		err = h.store.UpdateCoupon(c.Context(), coupon)
+	}
+	if err != nil {
+		return c.Status(500).SendString("Save failed: " + err.Error())
+	}
+	return c.Redirect("/admin/coupons")
+}
+
+func (h *Handlers) AdminDeleteCoupon(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	h.store.DeleteCoupon(c.Context(), id)
+	return c.Redirect("/admin/coupons")
+}
+
+// ---------- Reviews moderation ----------
+
+func (h *Handlers) AdminReviews(c *fiber.Ctx) error {
+	reviews, _ := h.store.AllReviews(c.Context(), 100)
+	return h.render(c, "admin_reviews", fiber.Map{"Reviews": reviews})
+}
+
+func (h *Handlers) AdminDeleteReview(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	h.store.DeleteReviewByIDAdmin(c.Context(), id)
+	return c.Redirect("/admin/reviews")
+}
