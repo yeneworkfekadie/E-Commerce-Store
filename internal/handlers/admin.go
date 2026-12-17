@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -76,6 +77,7 @@ func (h *Handlers) AdminProductForm(c *fiber.Ctx) error {
 	cats, _ := h.store.Categories(c.Context())
 	return h.render(c, "admin_product_form", fiber.Map{
 		"Product": p, "Categories": cats, "IsNew": c.Params("id") == "",
+		"VariantsText": variantText(p),
 	})
 }
 
@@ -119,9 +121,11 @@ func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
 	if err != nil {
 		return h.render(c, "admin_product_form", fiber.Map{
 			"Product": p, "Error": err.Error(), "IsNew": isNew, "Categories": mustCategories(c, h),
+			"VariantsText": c.FormValue("variants"),
 		})
 	}
 	p.Images = append(p.Images, uploaded...)
+	p.Variants = parseVariants(c.FormValue("variants"), p.Variants)
 	if p.Slug == "" || isNew {
 		p.Slug = slugify(p.Name)
 		// ensure uniqueness
@@ -136,6 +140,7 @@ func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
 	if p.Name == "" || p.PriceCents <= 0 {
 		return h.render(c, "admin_product_form", fiber.Map{
 			"Product": p, "Error": "Name and a valid price are required.", "IsNew": isNew,
+			"VariantsText": c.FormValue("variants"),
 		})
 	}
 
@@ -148,6 +153,58 @@ func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
 		return c.Status(500).SendString("Save failed: " + err.Error())
 	}
 	return c.Redirect("/admin/products")
+}
+
+// variantText renders existing variants for the admin form textarea.
+// Format per line: "Label | +delta | stock"
+func variantText(p *models.Product) string {
+	var b strings.Builder
+	for _, v := range p.Variants {
+		fmt.Fprintf(&b, "%s | %+.2f | %d\n", v.Label, float64(v.PriceDeltaCents)/100, v.Stock)
+	}
+	return b.String()
+}
+
+// parseVariants parses "Label | +delta | stock" lines. Existing variant IDs
+// are preserved when the label matches so carts/orders keep working.
+func parseVariants(text string, existing []models.Variant) []models.Variant {
+	idByLabel := map[string]string{}
+	for _, v := range existing {
+		idByLabel[v.Label] = v.ID
+	}
+	var variants []models.Variant
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		parts := strings.Split(line, "|")
+		if len(parts) < 3 {
+			continue
+		}
+		label := strings.TrimSpace(parts[0])
+		if label == "" {
+			continue
+		}
+		// delta may be written as "+5.00", "-2.00", or "5.00"
+		deltaStr := strings.TrimSpace(parts[1])
+		delta, err := strconv.ParseFloat(deltaStr, 64)
+		if err != nil {
+			continue
+		}
+		stock, _ := strconv.Atoi(strings.TrimSpace(parts[2]))
+		id := idByLabel[label]
+		if id == "" {
+			id = uuid.NewString()[:8]
+		}
+		variants = append(variants, models.Variant{
+			ID:              id,
+			Label:           label,
+			PriceDeltaCents: int64(math.Round(delta * 100)),
+			Stock:           stock,
+		})
+	}
+	return variants
 }
 
 var allowedImageExt = map[string]bool{

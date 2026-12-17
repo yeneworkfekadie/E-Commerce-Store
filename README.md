@@ -11,7 +11,7 @@ A full-stack e-commerce platform built with **Go (Fiber)**, **MongoDB**, and **h
 ## Features
 
 - **Storefront** — product catalog with full-text search, category filters, price range, sorting, pagination
-- **Product pages** — star ratings, reviews (one per customer), wishlist toggle
+- **Product pages** — star ratings, reviews (one per customer), wishlist toggle, product variants (size/color-style options with per-variant price delta and stock)
 - **Media** — admin image uploads (jpg/png/webp/gif) served locally
 - **Cart** — guest carts via cookie, live htmx updates, coupon codes, free-shipping threshold, cart merge on login
 - **Checkout** — address capture, order summary, Stripe PaymentIntent flow (instant demo checkout when no keys are set)

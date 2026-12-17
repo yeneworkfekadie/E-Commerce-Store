@@ -37,25 +37,26 @@ func (h *Handlers) AddToCart(c *fiber.Ctx) error {
 	if qty > 99 {
 		qty = 99
 	}
+	variantID := c.FormValue("variant_id")
 	p, err := h.store.ProductByID(c.Context(), pid)
-	if err != nil || p.Stock < qty {
+	if err != nil || p.StockFor(variantID) < qty {
 		return c.Status(400).SendString("Product unavailable")
 	}
 
 	cart := h.cart(c)
 	found := false
 	for i := range cart.Items {
-		if cart.Items[i].ProductID == pid {
+		if cart.Items[i].ProductID == pid && cart.Items[i].VariantID == variantID {
 			cart.Items[i].Qty += qty
-			if cart.Items[i].Qty > p.Stock {
-				cart.Items[i].Qty = p.Stock
+			if cart.Items[i].Qty > p.StockFor(variantID) {
+				cart.Items[i].Qty = p.StockFor(variantID)
 			}
 			found = true
 			break
 		}
 	}
 	if !found {
-		cart.Items = append(cart.Items, models.CartItem{ProductID: pid, Qty: qty})
+		cart.Items = append(cart.Items, models.CartItem{ProductID: pid, VariantID: variantID, Qty: qty})
 	}
 	if err := h.store.SaveCart(c.Context(), cart); err != nil {
 		return c.Status(500).SendString("Could not update cart")
@@ -73,9 +74,10 @@ func (h *Handlers) UpdateCartItem(c *fiber.Ctx) error {
 		return c.Status(400).SendString("Bad product id")
 	}
 	qty, _ := strconv.Atoi(c.FormValue("qty"))
+	variantID := c.FormValue("variant_id")
 	cart := h.cart(c)
 	for i := range cart.Items {
-		if cart.Items[i].ProductID == pid {
+		if cart.Items[i].ProductID == pid && cart.Items[i].VariantID == variantID {
 			if qty <= 0 {
 				cart.Items = append(cart.Items[:i], cart.Items[i+1:]...)
 			} else {
@@ -96,9 +98,10 @@ func (h *Handlers) RemoveCartItem(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).SendString("Bad product id")
 	}
+	variantID := c.FormValue("variant_id")
 	cart := h.cart(c)
 	for i := range cart.Items {
-		if cart.Items[i].ProductID == pid {
+		if cart.Items[i].ProductID == pid && cart.Items[i].VariantID == variantID {
 			cart.Items = append(cart.Items[:i], cart.Items[i+1:]...)
 			break
 		}

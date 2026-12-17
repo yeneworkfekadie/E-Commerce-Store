@@ -8,7 +8,7 @@
   <div class="product-detail-info">
     <h1>{{.Product.Name}}</h1>
     <div class="product-rating">{{stars .Product.RatingAvg}} <span class="muted">{{.Product.RatingCount}} review{{if ne .Product.RatingCount 1}}s{{end}}</span></div>
-    <div class="price-large">{{money .Product.PriceCents}}
+    <div class="price-large">{{if .Product.Variants}}from {{end}}{{money .Product.PriceCents}}
       {{if gt .Product.CompareAtCents 0}}<span class="compare">{{money .Product.CompareAtCents}}</span>{{end}}
     </div>
     <p class="description">{{.Product.Description}}</p>
@@ -22,6 +22,12 @@
       {{if gt .Product.Stock 0}}
       <form action="/cart/add" method="post" class="add-cart-form">
         <input type="hidden" name="product_id" value="{{.Product.ID.Hex}}">
+        {{if .Product.Variants}}
+        <select name="variant_id" class="qty-input" required>
+          <option value="" disabled selected>Choose option…</option>
+          {{range .Product.Variants}}<option value="{{.ID}}">{{.Label}} — {{money (variantprice $.Product .)}} ({{.Stock}} left)</option>{{end}}
+        </select>
+        {{end}}
         <input type="number" name="qty" value="1" min="1" max="{{.Product.Stock}}" class="qty-input">
         <button class="btn btn-large">Add to cart</button>
       </form>

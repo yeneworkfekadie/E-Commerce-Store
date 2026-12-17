@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"ecommerce/internal/db"
@@ -323,16 +324,22 @@ func (s *Store) MergeCart(ctx context.Context, fromKey, toKey string, userID *bs
 	}
 	to.UserID = userID
 	merged := map[string]int{}
+	mergedVariant := map[string]string{}
 	for _, it := range to.Items {
-		merged[it.ProductID.Hex()] += it.Qty
+		k := it.ProductID.Hex() + ":" + it.VariantID
+		merged[k] += it.Qty
+		mergedVariant[k] = it.VariantID
 	}
 	for _, it := range from.Items {
-		merged[it.ProductID.Hex()] += it.Qty
+		k := it.ProductID.Hex() + ":" + it.VariantID
+		merged[k] += it.Qty
+		mergedVariant[k] = it.VariantID
 	}
 	to.Items = to.Items[:0]
-	for pid, qty := range merged {
-		id, _ := bson.ObjectIDFromHex(pid)
-		to.Items = append(to.Items, models.CartItem{ProductID: id, Qty: qty})
+	for k, qty := range merged {
+		parts := strings.SplitN(k, ":", 2)
+		id, _ := bson.ObjectIDFromHex(parts[0])
+		to.Items = append(to.Items, models.CartItem{ProductID: id, VariantID: mergedVariant[k], Qty: qty})
 	}
 	if from.CouponCode != "" {
 		to.CouponCode = from.CouponCode
@@ -449,9 +456,12 @@ func (s *Store) UpdateOrderStatus(ctx context.Context, id bson.ObjectID, status 
 }
 
 func (s *Store) DecrementStock(ctx context.Context, productID bson.ObjectID, qty int) error {
-	_, err := s.db.Collection("products").UpdateOne(ctx,
+	res, err := s.db.Collection("products").UpdateOne(ctx,
 		bson.M{"_id": productID, "stock": bson.M{"$gte": qty}},
 		bson.M{"$inc": bson.M{"stock": -qty}})
+	if err == nil && res.MatchedCount == 0 {
+		return errors.New("insufficient stock")
+	}
 	return err
 }
 
@@ -459,6 +469,26 @@ func (s *Store) RestoreStock(ctx context.Context, productID bson.ObjectID, qty i
 	_, err := s.db.Collection("products").UpdateOne(ctx,
 		bson.M{"_id": productID},
 		bson.M{"$inc": bson.M{"stock": qty}})
+	return err
+}
+
+// DecrementVariantStock decrements stock on a specific product variant.
+func (s *Store) DecrementVariantStock(ctx context.Context, productID bson.ObjectID, variantID string, qty int) error {
+	res, err := s.db.Collection("products").UpdateOne(ctx,
+		bson.M{"_id": productID, "variants": bson.M{"$elemMatch": bson.M{"id": variantID, "stock": bson.M{"$gte": qty}}}},
+		bson.M{"$inc": bson.M{"variants.$[v].stock": -qty}},
+		options.UpdateOne().SetArrayFilters([]any{bson.M{"v.id": variantID}}))
+	if err == nil && res.MatchedCount == 0 {
+		return errors.New("insufficient variant stock")
+	}
+	return err
+}
+
+func (s *Store) RestoreVariantStock(ctx context.Context, productID bson.ObjectID, variantID string, qty int) error {
+	_, err := s.db.Collection("products").UpdateOne(ctx,
+		bson.M{"_id": productID, "variants.id": variantID},
+		bson.M{"$inc": bson.M{"variants.$[v].stock": qty}},
+		options.UpdateOne().SetArrayFilters([]any{bson.M{"v.id": variantID}}))
 	return err
 }
 

@@ -166,6 +166,8 @@ type cartView struct {
 type cartLine struct {
 	Item      models.CartItem
 	Product   *models.Product
+	Variant   *models.Variant
+	UnitPrice int64
 	LineTotal int64
 }
 
@@ -195,12 +197,23 @@ func (h *Handlers) cartView(c *fiber.Ctx) *cartView {
 		if p == nil {
 			continue
 		}
-		cv.Lines = append(cv.Lines, cartLine{
+		var variant *models.Variant
+		if it.VariantID != "" {
+			variant = p.VariantByID(it.VariantID)
+			if variant == nil {
+				continue // variant removed — skip stale line
+			}
+		}
+		price := p.PriceFor(it.VariantID)
+		line := cartLine{
 			Item:      it,
 			Product:   p,
-			LineTotal: p.PriceCents * int64(it.Qty),
-		})
-		cv.Subtotal += p.PriceCents * int64(it.Qty)
+			Variant:   variant,
+			UnitPrice: price,
+			LineTotal: price * int64(it.Qty),
+		}
+		cv.Lines = append(cv.Lines, line)
+		cv.Subtotal += line.LineTotal
 	}
 	cv.Shipping = shippingCents
 	if cv.Subtotal >= freeShipThreshold || cv.Subtotal == 0 {

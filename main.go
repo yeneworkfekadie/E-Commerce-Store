@@ -23,8 +23,8 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/session"
-	redisstorage "github.com/gofiber/storage/redis"
 	storage "github.com/gofiber/storage/memory"
+	redisstorage "github.com/gofiber/storage/redis"
 )
 
 func main() {
@@ -61,6 +61,9 @@ func main() {
 		},
 		"dollars": func(c int64) string { return fmt.Sprintf("%.2f", float64(c)/100) },
 		"mul":     func(a int64, b int) int64 { return a * int64(b) },
+		"variantprice": func(p *models.Product, v models.Variant) int64 {
+			return p.PriceFor(v.ID)
+		},
 		"div": func(a, b int64) float64 {
 			if b == 0 {
 				return 0
