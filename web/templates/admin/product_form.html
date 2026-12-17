@@ -31,6 +31,9 @@
   <label>Upload images <span class="muted small">(jpg, png, webp, gif — max 5MB each)</span>
     <input type="file" name="images" accept="image/*" multiple>
   </label>
+  <label>Variants <span class="muted small">(optional — one per line: Label | price delta $ | stock. Leave empty for a simple product)</span>
+    <textarea name="variants" rows="3" placeholder="Large / Red | +5.00 | 10&#10;Small / Blue | +0.00 | 25">{{.VariantsText}}</textarea>
+  </label>
   <label class="checkbox"><input type="checkbox" name="featured" {{if .Product.Featured}}checked{{end}}> Featured product</label>
   <div class="form-actions">
     <button class="btn">Save</button>

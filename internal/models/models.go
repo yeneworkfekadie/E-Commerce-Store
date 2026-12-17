@@ -30,6 +30,43 @@ type Category struct {
 	Image       string        `bson:"image" json:"image"`
 }
 
+type Variant struct {
+	ID              string `bson:"id" json:"id"`
+	Label           string `bson:"label" json:"label"`
+	PriceDeltaCents int64  `bson:"price_delta_cents" json:"price_delta_cents"`
+	Stock           int    `bson:"stock" json:"stock"`
+}
+
+// VariantByID returns the variant with the given id, or nil.
+func (p *Product) VariantByID(id string) *Variant {
+	for i := range p.Variants {
+		if p.Variants[i].ID == id {
+			return &p.Variants[i]
+		}
+	}
+	return nil
+}
+
+// PriceFor returns the unit price in cents for a variant ("" = base product).
+func (p *Product) PriceFor(variantID string) int64 {
+	if v := p.VariantByID(variantID); v != nil {
+		price := p.PriceCents + v.PriceDeltaCents
+		if price < 0 {
+			return 0
+		}
+		return price
+	}
+	return p.PriceCents
+}
+
+// StockFor returns available stock for a variant ("" = base product stock).
+func (p *Product) StockFor(variantID string) int {
+	if v := p.VariantByID(variantID); v != nil {
+		return v.Stock
+	}
+	return p.Stock
+}
+
 type Product struct {
 	ID             bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	Name           string        `bson:"name" json:"name"`
@@ -38,6 +75,7 @@ type Product struct {
 	PriceCents     int64         `bson:"price_cents" json:"price_cents"`
 	CompareAtCents int64         `bson:"compare_at_cents" json:"compare_at_cents"`
 	Stock          int           `bson:"stock" json:"stock"`
+	Variants       []Variant     `bson:"variants,omitempty" json:"variants,omitempty"`
 	CategoryID     bson.ObjectID `bson:"category_id" json:"category_id"`
 	Images         []string      `bson:"images" json:"images"`
 	Featured       bool          `bson:"featured" json:"featured"`
@@ -48,6 +86,7 @@ type Product struct {
 
 type CartItem struct {
 	ProductID bson.ObjectID `bson:"product_id" json:"product_id"`
+	VariantID string        `bson:"variant_id,omitempty" json:"variant_id,omitempty"`
 	Qty       int           `bson:"qty" json:"qty"`
 }
 
@@ -72,11 +111,13 @@ type Address struct {
 }
 
 type OrderItem struct {
-	ProductID  bson.ObjectID `bson:"product_id" json:"product_id"`
-	Name       string        `bson:"name" json:"name"`
-	PriceCents int64         `bson:"price_cents" json:"price_cents"`
-	Qty        int           `bson:"qty" json:"qty"`
-	Image      string        `bson:"image" json:"image"`
+	ProductID    bson.ObjectID `bson:"product_id" json:"product_id"`
+	VariantID    string        `bson:"variant_id,omitempty" json:"variant_id,omitempty"`
+	VariantLabel string        `bson:"variant_label,omitempty" json:"variant_label,omitempty"`
+	Name         string        `bson:"name" json:"name"`
+	PriceCents   int64         `bson:"price_cents" json:"price_cents"`
+	Qty          int           `bson:"qty" json:"qty"`
+	Image        string        `bson:"image" json:"image"`
 }
 
 type Order struct {

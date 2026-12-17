@@ -6,9 +6,10 @@
     <div class="cart-item">
       <img src="{{if .Product.Images}}{{index .Product.Images 0}}{{else}}https://picsum.photos/seed/{{.Product.Slug}}/200/150{{end}}" alt="{{.Product.Name}}" class="cart-thumb">
       <div class="cart-item-info">
-        <a href="/products/{{.Product.Slug}}" class="product-name">{{.Product.Name}}</a>
-        <span class="muted">{{money .Product.PriceCents}} each</span>
+        <a href="/products/{{.Product.Slug}}" class="product-name">{{.Product.Name}}{{if .Variant}} — {{.Variant.Label}}{{end}}</a>
+        <span class="muted">{{money .UnitPrice}} each</span>
         <form action="/cart/item/{{.Product.ID.Hex}}" method="post" class="qty-form" hx-post="/cart/item/{{.Product.ID.Hex}}" hx-target="#cart-page" hx-swap="outerHTML">
+          <input type="hidden" name="variant_id" value="{{.Item.VariantID}}">
           <input type="number" name="qty" value="{{.Item.Qty}}" min="0" max="99" class="qty-input">
           <button class="btn btn-small">Update</button>
         </form>
@@ -16,6 +17,7 @@
       <div class="cart-item-right">
         <span class="line-total">{{money .LineTotal}}</span>
         <form action="/cart/item/{{.Product.ID.Hex}}/remove" method="post" hx-post="/cart/item/{{.Product.ID.Hex}}/remove" hx-target="#cart-page" hx-swap="outerHTML">
+          <input type="hidden" name="variant_id" value="{{.Item.VariantID}}">
           <button class="link-btn danger">Remove</button>
         </form>
       </div>

@@ -71,10 +71,14 @@ func (h *Handlers) PlaceOrder(c *fiber.Ctx) error {
 
 	// validate stock
 	for _, line := range cv.Lines {
-		if line.Product.Stock < line.Item.Qty {
+		if line.Product.StockFor(line.Item.VariantID) < line.Item.Qty {
+			name := line.Product.Name
+			if line.Variant != nil {
+				name += " (" + line.Variant.Label + ")"
+			}
 			return h.render(c, "checkout", fiber.Map{
 				"CartView": cv,
-				"Error":    fmt.Sprintf("%s is out of stock.", line.Product.Name),
+				"Error":    fmt.Sprintf("%s is out of stock.", name),
 				"Address":  addr,
 				"StripeOn": h.stripe.Enabled(),
 			})
@@ -88,12 +92,20 @@ func (h *Handlers) PlaceOrder(c *fiber.Ctx) error {
 		if len(line.Product.Images) > 0 {
 			img = line.Product.Images[0]
 		}
+		name := line.Product.Name
+		var variantLabel string
+		if line.Variant != nil {
+			variantLabel = line.Variant.Label
+			name += " (" + variantLabel + ")"
+		}
 		items = append(items, models.OrderItem{
-			ProductID:  line.Product.ID,
-			Name:       line.Product.Name,
-			PriceCents: line.Product.PriceCents,
-			Qty:        line.Item.Qty,
-			Image:      img,
+			ProductID:    line.Product.ID,
+			VariantID:    line.Item.VariantID,
+			VariantLabel: variantLabel,
+			Name:         name,
+			PriceCents:   line.UnitPrice,
+			Qty:          line.Item.Qty,
+			Image:        img,
 		})
 	}
 	order := &models.Order{
@@ -221,7 +233,13 @@ func (h *Handlers) finalizePaidOrder(ctx context.Context, order *models.Order) e
 		return nil
 	}
 	for _, item := range order.Items {
-		if err := h.store.DecrementStock(ctx, item.ProductID, item.Qty); err != nil {
+		var err error
+		if item.VariantID != "" {
+			err = h.store.DecrementVariantStock(ctx, item.ProductID, item.VariantID, item.Qty)
+		} else {
+			err = h.store.DecrementStock(ctx, item.ProductID, item.Qty)
+		}
+		if err != nil {
 			h.store.UpdateOrderStatus(ctx, order.ID, models.OrderCancelled)
 			return fmt.Errorf("an item in your order is no longer available")
 		}
@@ -311,7 +329,11 @@ func (h *Handlers) AdminUpdateOrderStatus(c *fiber.Ctx) error {
 	// restore stock when cancelling a paid order
 	if status == models.OrderCancelled && order.Paid && order.Status != models.OrderCancelled {
 		for _, item := range order.Items {
-			h.store.RestoreStock(c.Context(), item.ProductID, item.Qty)
+			if item.VariantID != "" {
+				h.store.RestoreVariantStock(c.Context(), item.ProductID, item.VariantID, item.Qty)
+			} else {
+				h.store.RestoreStock(c.Context(), item.ProductID, item.Qty)
+			}
 		}
 	}
 	if err := h.store.UpdateOrderStatus(c.Context(), id, status); err != nil {

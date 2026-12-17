@@ -64,22 +64,29 @@ func seed(st *store.Store) error {
 		compare               int64
 		stock                 int
 		featured              bool
+		variants              []models.Variant
 	}
 	products := []pd{
-		{"Aurora Wireless Headphones", "aurora-headphones", "Over-ear noise cancelling headphones with 40h battery", "electronics", 12999, 15999, 42, true},
-		{"Nebula Smart Watch", "nebula-watch", "AMOLED display, heart rate and sleep tracking", "electronics", 19999, 0, 30, true},
-		{"Pixel Art Camera", "pixel-camera", "Mirrorless camera with 24MP sensor and 4K video", "electronics", 89900, 99900, 15, true},
-		{"Echo Bluetooth Speaker", "echo-speaker", "Portable waterproof speaker with deep bass", "electronics", 7999, 0, 60, false},
-		{"Classic Denim Jacket", "denim-jacket", "Timeless mid-wash denim jacket, unisex fit", "clothing", 8999, 11999, 35, true},
-		{"Merino Wool Sweater", "wool-sweater", "Soft merino blend crewneck sweater", "clothing", 6499, 0, 48, false},
-		{"Everyday Sneakers", "sneakers", "Lightweight knit sneakers with cushioned sole", "clothing", 9999, 0, 55, false},
-		{"Ceramic Pour-Over Set", "pour-over-set", "Dripper, carafe and filters for perfect coffee", "home-kitchen", 5499, 0, 40, false},
-		{"Chef's Knife 8\"", "chef-knife", "German steel chef knife with ergonomic handle", "home-kitchen", 12999, 14999, 25, false},
-		{"Linen Duvet Set", "linen-duvet", "Washed European linen duvet cover set", "home-kitchen", 13999, 0, 20, false},
-		{"The Pragmatic Programmer", "pragmatic-programmer", "David Thomas & Andrew Hunt — a must-read for developers", "books", 3999, 0, 80, true},
-		{"Atomic Habits", "atomic-habits", "James Clear — tiny changes, remarkable results", "books", 2799, 3499, 120, false},
-		{"Yoga Mat Pro", "yoga-mat", "6mm non-slip exercise mat with alignment lines", "sports", 4599, 5999, 70, false},
-		{"Adjustable Dumbbells 25lb", "dumbbells", "Space-saving adjustable dumbbell pair", "sports", 24999, 29999, 18, false},
+		{"Aurora Wireless Headphones", "aurora-headphones", "Over-ear noise cancelling headphones with 40h battery", "electronics", 12999, 15999, 42, true, nil},
+		{"Nebula Smart Watch", "nebula-watch", "AMOLED display, heart rate and sleep tracking", "electronics", 19999, 0, 30, true, nil},
+		{"Pixel Art Camera", "pixel-camera", "Mirrorless camera with 24MP sensor and 4K video", "electronics", 89900, 99900, 15, true, nil},
+		{"Echo Bluetooth Speaker", "echo-speaker", "Portable waterproof speaker with deep bass", "electronics", 7999, 0, 60, false, nil},
+		{"Classic Denim Jacket", "denim-jacket", "Timeless mid-wash denim jacket, unisex fit", "clothing", 8999, 11999, 35, true, nil},
+		{"Merino Wool Sweater", "wool-sweater", "Soft merino blend crewneck sweater", "clothing", 6499, 0, 48, false, nil},
+		{"Everyday Sneakers", "sneakers", "Lightweight knit sneakers with cushioned sole", "clothing", 9999, 0, 55, false,
+			[]models.Variant{
+				{ID: "sz-7", Label: "Size 7", Stock: 12},
+				{ID: "sz-8", Label: "Size 8", Stock: 18},
+				{ID: "sz-9", Label: "Size 9", Stock: 15},
+				{ID: "sz-10", Label: "Size 10", Stock: 10},
+			}},
+		{"Ceramic Pour-Over Set", "pour-over-set", "Dripper, carafe and filters for perfect coffee", "home-kitchen", 5499, 0, 40, false, nil},
+		{"Chef's Knife 8\"", "chef-knife", "German steel chef knife with ergonomic handle", "home-kitchen", 12999, 14999, 25, false, nil},
+		{"Linen Duvet Set", "linen-duvet", "Washed European linen duvet cover set", "home-kitchen", 13999, 0, 20, false, nil},
+		{"The Pragmatic Programmer", "pragmatic-programmer", "David Thomas & Andrew Hunt — a must-read for developers", "books", 3999, 0, 80, true, nil},
+		{"Atomic Habits", "atomic-habits", "James Clear — tiny changes, remarkable results", "books", 2799, 3499, 120, false, nil},
+		{"Yoga Mat Pro", "yoga-mat", "6mm non-slip exercise mat with alignment lines", "sports", 4599, 5999, 70, false, nil},
+		{"Adjustable Dumbbells 25lb", "dumbbells", "Space-saving adjustable dumbbell pair", "sports", 24999, 29999, 18, false, nil},
 	}
 	for _, pd := range products {
 		slug := pd.slug
@@ -96,6 +103,7 @@ func seed(st *store.Store) error {
 			Stock:          pd.stock,
 			CategoryID:     catIDs[pd.cat],
 			Featured:       pd.featured,
+			Variants:       pd.variants,
 			Images:         []string{"https://picsum.photos/seed/" + pd.slug + "/800/600"},
 		}
 		if err := st.CreateProduct(ctx, p); err != nil {
