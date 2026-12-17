@@ -114,6 +114,20 @@ type Review struct {
 	CreatedAt time.Time     `bson:"created_at" json:"created_at"`
 }
 
+type Question struct {
+	ID          bson.ObjectID `bson:"_id,omitempty" json:"id"`
+	ProductID   bson.ObjectID `bson:"product_id" json:"product_id"`
+	ProductSlug string        `bson:"product_slug" json:"product_slug"`
+	ProductName string        `bson:"product_name" json:"product_name"`
+	UserID      bson.ObjectID `bson:"user_id" json:"user_id"`
+	UserName    string        `bson:"user_name" json:"user_name"`
+	Question    string        `bson:"question" json:"question"`
+	Answer      string        `bson:"answer" json:"answer"`
+	Answered    bool          `bson:"answered" json:"answered"`
+	CreatedAt   time.Time     `bson:"created_at" json:"created_at"`
+	AnsweredAt  *time.Time    `bson:"answered_at,omitempty" json:"answered_at,omitempty"`
+}
+
 type CouponType string
 
 const (

@@ -135,6 +135,7 @@ func main() {
 	app.Get("/products", h.ProductList)
 	app.Get("/products/:slug", h.ProductDetail)
 	app.Post("/products/:slug/reviews", mwUser, h.AddReview)
+	app.Post("/products/:slug/questions", mwUser, h.AddQuestion)
 	app.Post("/reviews/:id/delete", mwUser, h.DeleteReview)
 
 	// Cart
@@ -193,6 +194,9 @@ func main() {
 	adm.Post("/coupons/:id/delete", h.AdminDeleteCoupon)
 	adm.Get("/reviews", h.AdminReviews)
 	adm.Post("/reviews/:id/delete", h.AdminDeleteReview)
+	adm.Get("/questions", h.AdminQuestions)
+	adm.Post("/questions/:id/answer", h.AdminAnswerQuestion)
+	adm.Post("/questions/:id/delete", h.AdminDeleteQuestion)
 
 	// 404
 	app.Use(func(c *fiber.Ctx) error {

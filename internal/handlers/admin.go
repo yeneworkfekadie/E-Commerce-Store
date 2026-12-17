@@ -364,6 +364,43 @@ func (h *Handlers) AdminToggleRole(c *fiber.Ctx) error {
 	return c.Redirect("/admin/users")
 }
 
+// ---------- Questions ----------
+
+func (h *Handlers) AdminQuestions(c *fiber.Ctx) error {
+	questions, err := h.store.PendingQuestions(c.Context())
+	if err != nil {
+		return c.Status(500).SendString("Database error")
+	}
+	return h.render(c, "admin_questions", fiber.Map{"Questions": questions})
+}
+
+func (h *Handlers) AdminAnswerQuestion(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	answer := strings.TrimSpace(c.FormValue("answer"))
+	if answer == "" {
+		return c.Redirect("/admin/questions")
+	}
+	if len(answer) > 2000 {
+		answer = answer[:2000]
+	}
+	if err := h.store.AnswerQuestion(c.Context(), id, answer); err != nil {
+		return c.Status(404).SendString("Question not found")
+	}
+	return c.Redirect("/admin/questions")
+}
+
+func (h *Handlers) AdminDeleteQuestion(c *fiber.Ctx) error {
+	id, err := bson.ObjectIDFromHex(c.Params("id"))
+	if err != nil {
+		return c.Status(400).SendString("Bad id")
+	}
+	h.store.DeleteQuestion(c.Context(), id)
+	return c.Redirect("/admin/questions")
+}
+
 // ---------- Coupons ----------
 
 func (h *Handlers) AdminCoupons(c *fiber.Ctx) error {
