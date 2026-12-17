@@ -319,6 +319,15 @@ func (s *Store) OrderByID(ctx context.Context, id bson.ObjectID) (*models.Order,
 	return &o, err
 }
 
+func (s *Store) OrderByPaymentIntent(ctx context.Context, piID string) (*models.Order, error) {
+	var o models.Order
+	err := s.db.Collection("orders").FindOne(ctx, bson.M{"payment_intent_id": piID}).Decode(&o)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, ErrNotFound
+	}
+	return &o, err
+}
+
 func (s *Store) OrderByNumber(ctx context.Context, num string) (*models.Order, error) {
 	var o models.Order
 	err := s.db.Collection("orders").FindOne(ctx, bson.M{"order_number": num}).Decode(&o)

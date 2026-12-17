@@ -5,6 +5,7 @@ import (
 
 	"github.com/stripe/stripe-go/v81"
 	paymentintent "github.com/stripe/stripe-go/v81/paymentintent"
+	"github.com/stripe/stripe-go/v81/webhook"
 )
 
 type StripeService struct {
@@ -41,4 +42,9 @@ func (s *StripeService) CreatePaymentIntent(amountCents int64, orderNumber, curr
 // RetrievePaymentIntent returns the payment intent status.
 func (s *StripeService) RetrievePaymentIntent(id string) (*stripe.PaymentIntent, error) {
 	return paymentintent.Get(id, nil)
+}
+
+// VerifyWebhook validates the Stripe-Signature header and parses the event.
+func (s *StripeService) VerifyWebhook(payload []byte, sigHeader, webhookSecret string) (stripe.Event, error) {
+	return webhook.ConstructEvent(payload, sigHeader, webhookSecret)
 }

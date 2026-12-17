@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"math"
 	"strconv"
 
 	"ecommerce/internal/middleware"
@@ -119,7 +120,7 @@ func parseDollars(s string) int64 {
 	if err != nil {
 		return 0
 	}
-	return int64(f * 100)
+	return int64(math.Round(f * 100))
 }
 
 func (h *Handlers) AddReview(c *fiber.Ctx) error {

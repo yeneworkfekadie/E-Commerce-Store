@@ -24,12 +24,13 @@ import (
 type Handlers struct {
 	store  *store.Store
 	stripe *services.StripeService
+	email  *services.EmailService
 	cfg    config.Config
 	tmpl   *template.Template
 }
 
-func New(st *store.Store, stripe *services.StripeService, cfg config.Config, tmpl *template.Template) *Handlers {
-	return &Handlers{store: st, stripe: stripe, cfg: cfg, tmpl: tmpl}
+func New(st *store.Store, stripe *services.StripeService, email *services.EmailService, cfg config.Config, tmpl *template.Template) *Handlers {
+	return &Handlers{store: st, stripe: stripe, email: email, cfg: cfg, tmpl: tmpl}
 }
 
 func slugify(s string) string {

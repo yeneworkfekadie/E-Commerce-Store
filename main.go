@@ -18,6 +18,7 @@ import (
 	"ecommerce/internal/store"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/session"
@@ -41,6 +42,7 @@ func main() {
 
 	st := store.New(d)
 	stripeSvc := services.NewStripe(cfg.StripeSecretKey, cfg.StripePublishable)
+	emailSvc := services.NewEmail(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.MailFrom)
 
 	tmpl := template.Must(template.New("").Funcs(template.FuncMap{
 		"money":   func(c int64) string { return fmt.Sprintf("$%.2f", float64(c)/100) },
@@ -80,12 +82,14 @@ func main() {
 		log.Printf("seed: %v", err)
 	}
 
-	h := handlers.New(st, stripeSvc, cfg, tmpl)
+	h := handlers.New(st, stripeSvc, emailSvc, cfg, tmpl)
 
 	app := fiber.New(fiber.Config{
 		BodyLimit: 4 * 1024 * 1024,
 	})
 	app.Use(recover.New(recover.Config{EnableStackTrace: true}))
+	app.Use(middleware.SecurityHeaders())
+	app.Use(middleware.OriginCheck())
 	app.Use(logger.New(logger.Config{Format: "${status} ${method} ${path} ${latency}\n"}))
 	// ensure upload dir exists and serve it
 	if err := os.MkdirAll(cfg.UploadDir, 0o755); err != nil {
@@ -118,6 +122,14 @@ func main() {
 	mwUser := middleware.RequireAuth(st)
 	mwAdmin := middleware.RequireAdmin(st)
 
+	authLimiter := limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: time.Minute,
+		LimitReached: func(c *fiber.Ctx) error {
+			return c.Status(fiber.StatusTooManyRequests).SendString("Too many attempts — please try again in a minute.")
+		},
+	})
+
 	// Storefront
 	app.Get("/", h.Home)
 	app.Get("/products", h.ProductList)
@@ -135,9 +147,9 @@ func main() {
 
 	// Auth
 	app.Get("/register", h.RegisterPage)
-	app.Post("/register", h.Register)
+	app.Post("/register", authLimiter, h.Register)
 	app.Get("/login", h.LoginPage)
-	app.Post("/login", h.Login)
+	app.Post("/login", authLimiter, h.Login)
 	app.Post("/logout", h.Logout)
 
 	// Checkout
@@ -147,6 +159,7 @@ func main() {
 	app.Get("/checkout/pay/:number/return", mwUser, h.PaymentReturn)
 	app.Post("/checkout/pay/:number/intent", mwUser, h.PaymentIntentSecret)
 	app.Post("/checkout/pay/:number/confirm", mwUser, h.ConfirmPayment)
+	app.Post("/webhooks/stripe", h.StripeWebhook)
 	app.Get("/order/:number", h.OrderDetail)
 
 	// Account

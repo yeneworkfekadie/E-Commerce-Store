@@ -1,15 +1,19 @@
 package handlers
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"log"
 	"strings"
 
 	"ecommerce/internal/middleware"
 	"ecommerce/internal/models"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/stripe/stripe-go/v81"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -199,17 +203,8 @@ func (h *Handlers) ConfirmPayment(c *fiber.Ctx) error {
 
 // completeOrder marks the order paid, decrements stock, clears the cart.
 func (h *Handlers) completeOrder(c *fiber.Ctx, order *models.Order) error {
-	// decrement stock; if it fails, cancel order
-	for _, item := range order.Items {
-		if err := h.store.DecrementStock(c.Context(), item.ProductID, item.Qty); err != nil {
-			h.store.UpdateOrderStatus(c.Context(), order.ID, models.OrderCancelled)
-			return c.Status(409).SendString("An item in your order is no longer available. Please review your cart.")
-		}
-	}
-	order.Status = models.OrderPaid
-	order.Paid = true
-	if err := h.store.UpdateOrder(c.Context(), order); err != nil {
-		return c.Status(500).SendString("Could not finalize order")
+	if err := h.finalizePaidOrder(c.Context(), order); err != nil {
+		return c.Status(409).SendString(err.Error())
 	}
 	// clear cart
 	cart := h.cart(c)
@@ -217,6 +212,64 @@ func (h *Handlers) completeOrder(c *fiber.Ctx, order *models.Order) error {
 	cart.CouponCode = ""
 	h.store.SaveCart(c.Context(), cart)
 	return c.Redirect("/order/" + order.OrderNumber + "?paid=1")
+}
+
+// finalizePaidOrder decrements stock and marks the order paid.
+// Safe to call from both the checkout flow and the Stripe webhook.
+func (h *Handlers) finalizePaidOrder(ctx context.Context, order *models.Order) error {
+	if order.Paid {
+		return nil
+	}
+	for _, item := range order.Items {
+		if err := h.store.DecrementStock(ctx, item.ProductID, item.Qty); err != nil {
+			h.store.UpdateOrderStatus(ctx, order.ID, models.OrderCancelled)
+			return fmt.Errorf("an item in your order is no longer available")
+		}
+	}
+	order.Status = models.OrderPaid
+	order.Paid = true
+	if err := h.store.UpdateOrder(ctx, order); err != nil {
+		return fmt.Errorf("could not finalize order")
+	}
+	h.sendOrderConfirmation(order)
+	return nil
+}
+
+func (h *Handlers) sendOrderConfirmation(order *models.Order) {
+	items := make([]string, 0, len(order.Items))
+	for _, it := range order.Items {
+		items = append(items, fmt.Sprintf("%d x %s — %s", it.Qty, it.Name, money(it.PriceCents*int64(it.Qty))))
+	}
+	h.email.OrderConfirmation(order.Email, order.OrderNumber, items, money(order.TotalCents))
+}
+
+// StripeWebhook handles Stripe webhook events (payment_intent.succeeded).
+func (h *Handlers) StripeWebhook(c *fiber.Ctx) error {
+	if !h.stripe.Enabled() || h.cfg.StripeWebhookSecret == "" {
+		return c.Status(fiber.StatusNotFound).SendString("not found")
+	}
+	payload := c.Body()
+	sig := c.Get("Stripe-Signature")
+	event, err := h.stripe.VerifyWebhook(payload, sig, h.cfg.StripeWebhookSecret)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).SendString("invalid signature")
+	}
+	if event.Type != "payment_intent.succeeded" {
+		return c.SendStatus(fiber.StatusOK)
+	}
+	var pi stripe.PaymentIntent
+	if err := json.Unmarshal(event.Data.Raw, &pi); err != nil {
+		return c.Status(fiber.StatusBadRequest).SendString("bad payload")
+	}
+	order, err := h.store.OrderByPaymentIntent(c.Context(), pi.ID)
+	if err != nil {
+		// order may not exist yet — acknowledge so Stripe doesn't retry forever
+		return c.SendStatus(fiber.StatusOK)
+	}
+	if err := h.finalizePaidOrder(c.Context(), order); err != nil {
+		log.Printf("webhook finalize order %s: %v", order.OrderNumber, err)
+	}
+	return c.SendStatus(fiber.StatusOK)
 }
 
 func (h *Handlers) OrderDetail(c *fiber.Ctx) error {
@@ -263,6 +316,9 @@ func (h *Handlers) AdminUpdateOrderStatus(c *fiber.Ctx) error {
 	}
 	if err := h.store.UpdateOrderStatus(c.Context(), id, status); err != nil {
 		return c.Status(500).SendString("Update failed")
+	}
+	if status == models.OrderShipped || status == models.OrderDelivered {
+		h.email.OrderStatusNotification(order.Email, order.OrderNumber, status)
 	}
 	return c.Redirect("/admin/orders")
 }
