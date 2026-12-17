@@ -119,4 +119,4 @@ go test ./...
 
 - Cart is stored in Mongo keyed by a `cart_key` cookie; on login it merges into a per-user cart.
 - Prices are stored as integer cents.
-- Session storage is in-memory — restart logs everyone out. Swap `storage.New()` for Redis for production.
+- Sessions use in-memory storage by default (restarts log everyone out). Set `REDIS_URL=redis://host:6379` for persistent, horizontally-scalable sessions — `docker compose up -d` includes a Redis service.

@@ -12,6 +12,19 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: ecommerce-redis
+    ports:
+      - "6380:6379"   # host 6380 avoids clashing with other local Redis instances
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build: .
     container_name: ecommerce-app
@@ -30,13 +43,19 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-shop@example.com}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      CART_REMINDER_HOURS: ${CART_REMINDER_HOURS:-24}
+      REDIS_URL: redis://redis:6379
       UPLOAD_DIR: /app/uploads
     volumes:
       - uploads-data:/app/uploads
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   mongo-data:
+  redis-data:
   uploads-data:

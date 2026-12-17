@@ -21,6 +21,7 @@ type Config struct {
 	MailFrom            string
 	AppURL              string
 	CartReminderHours   int
+	RedisURL            string
 }
 
 func Load() Config {
@@ -40,6 +41,7 @@ func Load() Config {
 		MailFrom:            getenv("MAIL_FROM", "shop@example.com"),
 		AppURL:              getenv("APP_URL", "http://localhost:3000"),
 		CartReminderHours:   getenvInt("CART_REMINDER_HOURS", 24),
+		RedisURL:            os.Getenv("REDIS_URL"),
 	}
 }
 
