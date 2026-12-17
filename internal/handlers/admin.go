@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/csv"
 	"fmt"
 	"io"
 	"os"
@@ -269,6 +270,40 @@ func (h *Handlers) AdminOrders(c *fiber.Ctx) error {
 	orders, total, _ := h.store.Orders(c.Context(), int64((page-1)*20), 20)
 	pages := int((total + 19) / 20)
 	return h.render(c, "admin_orders", fiber.Map{"Orders": orders, "CurPage": page, "Pages": pages, "Total": total})
+}
+
+func (h *Handlers) AdminOrdersCSV(c *fiber.Ctx) error {
+	orders, err := h.store.AllOrders(c.Context())
+	if err != nil {
+		return c.Status(500).SendString("Database error")
+	}
+	c.Set("Content-Type", "text/csv; charset=utf-8")
+	c.Set("Content-Disposition", "attachment; filename=orders.csv")
+	w := csv.NewWriter(c.Response().BodyWriter())
+	defer w.Flush()
+	w.Write([]string{"order_number", "date", "email", "status", "paid", "items", "subtotal", "discount", "shipping", "total", "coupon", "shipping_address"})
+	for _, o := range orders {
+		var items []string
+		for _, it := range o.Items {
+			items = append(items, fmt.Sprintf("%s x%d", it.Name, it.Qty))
+		}
+		addr := strings.Join([]string{o.ShippingAddress.Line1, o.ShippingAddress.Line2, o.ShippingAddress.City, o.ShippingAddress.State, o.ShippingAddress.Zip, o.ShippingAddress.Country}, ", ")
+		w.Write([]string{
+			o.OrderNumber,
+			o.CreatedAt.Format("2006-01-02 15:04"),
+			o.Email,
+			o.Status,
+			strconv.FormatBool(o.Paid),
+			strings.Join(items, "; "),
+			fmt.Sprintf("%.2f", float64(o.SubtotalCents)/100),
+			fmt.Sprintf("%.2f", float64(o.DiscountCents)/100),
+			fmt.Sprintf("%.2f", float64(o.ShippingCents)/100),
+			fmt.Sprintf("%.2f", float64(o.TotalCents)/100),
+			o.CouponCode,
+			addr,
+		})
+	}
+	return nil
 }
 
 func (h *Handlers) AdminOrderDetail(c *fiber.Ctx) error {

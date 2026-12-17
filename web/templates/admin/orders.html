@@ -1,6 +1,12 @@
 {{define "content-admin_orders"}}
 {{template "admin-nav" .}}
-<div class="page-head"><h1>Orders</h1><span class="muted">{{.Total}} total</span></div>
+<div class="page-head">
+  <h1>Orders</h1>
+  <div>
+    <a href="/admin/orders/export" class="btn btn-small">Export CSV</a>
+    <span class="muted">{{.Total}} total</span>
+  </div>
+</div>
 
 <table class="table">
   <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
