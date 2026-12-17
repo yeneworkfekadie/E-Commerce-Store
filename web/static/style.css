@@ -175,6 +175,9 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--primary); o
 .tl-step.current .tl-dot { background: var(--primary); box-shadow: 0 0 0 4px rgba(79,70,229,.15); }
 .tl-label { display: block; margin-top: 6px; font-size: .8rem; color: var(--muted); }
 .tl-step.done .tl-label, .tl-step.current .tl-label { color: var(--text); font-weight: 600; }
+
+.low-stock-alert { background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
+.low-stock-alert h2 { color: #b45309; margin-top: 0; }
 .error { color: var(--danger); font-size: .88rem; }
 
 /* Auth */

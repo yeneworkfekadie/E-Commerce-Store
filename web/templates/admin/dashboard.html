@@ -8,6 +8,27 @@
   <div class="stat-card"><span class="stat-num">{{money .Revenue}}</span><span>Revenue</span></div>
 </div>
 
+{{if .LowStock}}
+<section class="low-stock-alert">
+  <h2>⚠ Low stock</h2>
+  <table class="table">
+    <tbody>
+      {{range .LowStock}}
+      <tr>
+        <td><a href="/admin/products/{{.ID.Hex}}/edit">{{.Name}}</a></td>
+        <td>
+          {{if .Variants}}
+            {{range .Variants}}{{if le .Stock 5}}{{.Label}}: {{.Stock}} left<br>{{end}}{{end}}
+          {{else}}{{.Stock}} left{{end}}
+        </td>
+        <td><a href="/admin/products/{{.ID.Hex}}/edit" class="link">Restock →</a></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+
 <div class="admin-cols">
   <section>
     <h2>Recent orders</h2>

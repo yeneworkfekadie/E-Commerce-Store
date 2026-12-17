@@ -28,7 +28,9 @@ func (h *Handlers) AdminDashboard(c *fiber.Ctx) error {
 	users, _ := h.store.Users(ctx, 0, 5)
 	userCount, _ := h.store.UserCount(ctx)
 	revenue, _ := h.store.Revenue(ctx)
+	lowStock, _ := h.store.LowStockProducts(ctx, 5)
 	return h.render(c, "admin_dashboard", fiber.Map{
+		"LowStock":       lowStock,
 		"RecentProducts": products,
 		"RecentOrders":   orders,
 		"RecentUsers":    users,
