@@ -19,6 +19,8 @@ type Config struct {
 	SMTPUser            string
 	SMTPPass            string
 	MailFrom            string
+	AppURL              string
+	CartReminderHours   int
 }
 
 func Load() Config {
@@ -36,7 +38,18 @@ func Load() Config {
 		SMTPUser:            os.Getenv("SMTP_USER"),
 		SMTPPass:            os.Getenv("SMTP_PASS"),
 		MailFrom:            getenv("MAIL_FROM", "shop@example.com"),
+		AppURL:              getenv("APP_URL", "http://localhost:3000"),
+		CartReminderHours:   getenvInt("CART_REMINDER_HOURS", 24),
 	}
+}
+
+func getenvInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return fallback
 }
 
 func getenv(key, fallback string) string {
