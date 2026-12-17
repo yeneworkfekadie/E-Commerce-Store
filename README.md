@@ -16,17 +16,24 @@ A full-stack e-commerce platform built with **Go (Fiber)**, **MongoDB**, and **h
 
 ```bash
 # 1. Start MongoDB
-docker compose up -d
+docker compose up -d mongo
 
 # 2. Configure
 cp .env.example .env   # edit if needed
 
 # 3. Run
-export PATH=$PATH:"/c/Program Files/Go/bin"   # Windows: Go install location
 go run .
 ```
 
 Open http://localhost:3000
+
+### Docker (app + database)
+
+```bash
+docker compose up -d --build
+```
+
+Builds the Go binary in a multi-stage Dockerfile and runs it alongside MongoDB.
 
 ### Demo accounts
 
@@ -49,6 +56,19 @@ STRIPE_WEBHOOK_SECRET=whsec_...   # optional
 
 Use Stripe test keys. The checkout flow creates a PaymentIntent, confirms it client-side with Stripe.js, then verifies the status server-side before marking the order paid.
 
+For production, also configure a webhook endpoint in the Stripe dashboard:
+
+```
+POST https://your-domain/webhooks/stripe
+Events: payment_intent.succeeded
+```
+
+and set `STRIPE_WEBHOOK_SECRET` to the signing secret Stripe provides.
+
+## Email
+
+Order confirmations and shipping notifications are sent when `SMTP_HOST` is configured (works with any SMTP relay — Gmail app password, SES, Mailgun, etc.). With no SMTP config, emails are logged to the console instead.
+
 ## Project layout
 
 ```
@@ -68,9 +88,22 @@ web/
   static/             # CSS
 ```
 
+## Testing
+
+```bash
+go test ./...
+```
+
+## Security notes
+
+- POST forms are protected by an Origin/Referer host check (CSRF mitigation)
+- Login/register endpoints are rate-limited to 10 req/min per IP
+- Security headers + a Content-Security-Policy are set on every response
+- Passwords are bcrypt-hashed; session cookies are HttpOnly + SameSite=Lax
+- Still TODO for production: Redis-backed sessions, per-route CSRF tokens, audit logging
+
 ## Notes
 
 - Cart is stored in Mongo keyed by a `cart_key` cookie; on login it merges into a per-user cart.
 - Prices are stored as integer cents.
 - Session storage is in-memory — restart logs everyone out. Swap `storage.New()` for Redis for production.
-- No CSRF protection yet — add Fiber's csrf middleware before deploying publicly.

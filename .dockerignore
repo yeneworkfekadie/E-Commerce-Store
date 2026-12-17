@@ -1,0 +1,6 @@
+.git
+.env
+uploads/
+*.exe
+server.log
+test.png
