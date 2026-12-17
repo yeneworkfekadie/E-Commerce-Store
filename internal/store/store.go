@@ -674,6 +674,65 @@ func (s *Store) DeleteQuestion(ctx context.Context, id bson.ObjectID) error {
 	return err
 }
 
+// ---------- Saved addresses ----------
+
+func (s *Store) AddressesByUser(ctx context.Context, userID bson.ObjectID) ([]models.SavedAddress, error) {
+	cur, err := s.db.Collection("addresses").Find(ctx,
+		bson.M{"user_id": userID},
+		options.Find().SetSort(bson.D{{Key: "is_default", Value: -1}, {Key: "created_at", Value: -1}}))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var addrs []models.SavedAddress
+	return addrs, cur.All(ctx, &addrs)
+}
+
+func (s *Store) CreateAddress(ctx context.Context, a *models.SavedAddress) error {
+	if a.ID == bson.NilObjectID {
+		a.ID = bson.NewObjectID()
+	}
+	a.CreatedAt = time.Now()
+	if a.IsDefault {
+		s.clearDefaultAddress(ctx, a.UserID)
+	}
+	_, err := s.db.Collection("addresses").InsertOne(ctx, a)
+	return err
+}
+
+func (s *Store) DeleteAddress(ctx context.Context, id, userID bson.ObjectID) error {
+	res, err := s.db.Collection("addresses").DeleteOne(ctx, bson.M{"_id": id, "user_id": userID})
+	if err == nil && res.DeletedCount == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+func (s *Store) SetDefaultAddress(ctx context.Context, id, userID bson.ObjectID) error {
+	var a models.SavedAddress
+	if err := s.db.Collection("addresses").FindOne(ctx, bson.M{"_id": id, "user_id": userID}).Decode(&a); err != nil {
+		return ErrNotFound
+	}
+	s.clearDefaultAddress(ctx, userID)
+	_, err := s.db.Collection("addresses").UpdateOne(ctx, bson.M{"_id": id}, bson.M{"$set": bson.M{"is_default": true}})
+	return err
+}
+
+func (s *Store) AddressByID(ctx context.Context, id, userID bson.ObjectID) (*models.SavedAddress, error) {
+	var a models.SavedAddress
+	err := s.db.Collection("addresses").FindOne(ctx, bson.M{"_id": id, "user_id": userID}).Decode(&a)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, ErrNotFound
+	}
+	return &a, err
+}
+
+func (s *Store) clearDefaultAddress(ctx context.Context, userID bson.ObjectID) {
+	s.db.Collection("addresses").UpdateMany(ctx,
+		bson.M{"user_id": userID, "is_default": true},
+		bson.M{"$set": bson.M{"is_default": false}})
+}
+
 // ---------- Coupons ----------
 
 func (s *Store) CreateCoupon(ctx context.Context, c *models.Coupon) error {
