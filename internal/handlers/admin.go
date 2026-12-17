@@ -1,6 +1,10 @@
 package handlers
 
 import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -9,6 +13,7 @@ import (
 	"ecommerce/internal/store"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -108,6 +113,14 @@ func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
 			p.Images = append(p.Images, s)
 		}
 	}
+	// handle uploaded image files (multipart)
+	uploaded, err := h.saveUploadedImages(c)
+	if err != nil {
+		return h.render(c, "admin_product_form", fiber.Map{
+			"Product": p, "Error": err.Error(), "IsNew": isNew, "Categories": mustCategories(c, h),
+		})
+	}
+	p.Images = append(p.Images, uploaded...)
 	if p.Slug == "" || isNew {
 		p.Slug = slugify(p.Name)
 		// ensure uniqueness
@@ -125,7 +138,6 @@ func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
 		})
 	}
 
-	var err error
 	if isNew {
 		err = h.store.CreateProduct(c.Context(), p)
 	} else {
@@ -135,6 +147,59 @@ func (h *Handlers) AdminSaveProduct(c *fiber.Ctx) error {
 		return c.Status(500).SendString("Save failed: " + err.Error())
 	}
 	return c.Redirect("/admin/products")
+}
+
+var allowedImageExt = map[string]bool{
+	".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".gif": true,
+}
+
+const maxUploadBytes = 5 << 20 // 5 MB
+
+// saveUploadedImages saves multipart files from the "images" field into the upload dir.
+func (h *Handlers) saveUploadedImages(c *fiber.Ctx) ([]string, error) {
+	form, err := c.MultipartForm()
+	if err != nil {
+		return nil, nil // not a multipart form — nothing to upload
+	}
+	files := form.File["images"]
+	if len(files) == 0 {
+		return nil, nil
+	}
+	var urls []string
+	for _, fh := range files {
+		if fh.Size > maxUploadBytes {
+			return nil, fmt.Errorf("%s exceeds 5MB limit", fh.Filename)
+		}
+		ext := strings.ToLower(filepath.Ext(fh.Filename))
+		if !allowedImageExt[ext] {
+			return nil, fmt.Errorf("%s is not an allowed image type", fh.Filename)
+		}
+		f, err := fh.Open()
+		if err != nil {
+			return nil, err
+		}
+		name := uuid.NewString() + ext
+		dst := filepath.Join(h.cfg.UploadDir, name)
+		out, err := os.Create(dst)
+		if err != nil {
+			f.Close()
+			return nil, err
+		}
+		if _, err := io.Copy(out, f); err != nil {
+			out.Close()
+			f.Close()
+			return nil, err
+		}
+		out.Close()
+		f.Close()
+		urls = append(urls, "/uploads/"+name)
+	}
+	return urls, nil
+}
+
+func mustCategories(c *fiber.Ctx, h *Handlers) []models.Category {
+	cats, _ := h.store.Categories(c.Context())
+	return cats
 }
 
 func (h *Handlers) AdminDeleteProduct(c *fiber.Ctx) error {

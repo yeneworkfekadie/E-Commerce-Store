@@ -13,6 +13,7 @@ type Config struct {
 	StripeSecretKey     string
 	StripePublishable   string
 	StripeWebhookSecret string
+	UploadDir           string
 }
 
 func Load() Config {
@@ -24,6 +25,7 @@ func Load() Config {
 		StripeSecretKey:     os.Getenv("STRIPE_SECRET_KEY"),
 		StripePublishable:   os.Getenv("STRIPE_PUBLISHABLE_KEY"),
 		StripeWebhookSecret: os.Getenv("STRIPE_WEBHOOK_SECRET"),
+		UploadDir:           getenv("UPLOAD_DIR", "uploads"),
 	}
 }
 

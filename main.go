@@ -87,7 +87,12 @@ func main() {
 	})
 	app.Use(recover.New(recover.Config{EnableStackTrace: true}))
 	app.Use(logger.New(logger.Config{Format: "${status} ${method} ${path} ${latency}\n"}))
+	// ensure upload dir exists and serve it
+	if err := os.MkdirAll(cfg.UploadDir, 0o755); err != nil {
+		log.Fatalf("upload dir: %v", err)
+	}
 	app.Static("/static", "web/static", fiber.Static{MaxAge: 3600})
+	app.Static("/uploads", cfg.UploadDir, fiber.Static{MaxAge: 86400})
 
 	sessStore := session.New(session.Config{
 		Expiration:     7 * 24 * time.Hour,

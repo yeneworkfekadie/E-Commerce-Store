@@ -4,7 +4,7 @@
 
 {{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
 
-<form method="post" action="{{if .IsNew}}/admin/products/new{{else}}/admin/products/{{.Product.ID.Hex}}{{end}}" class="admin-form">
+<form method="post" action="{{if .IsNew}}/admin/products/new{{else}}/admin/products/{{.Product.ID.Hex}}{{end}}" class="admin-form" enctype="multipart/form-data">
   <label>Name *<input type="text" name="name" value="{{.Product.Name}}" required></label>
   <label>Description<textarea name="description" rows="4">{{.Product.Description}}</textarea></label>
   <div class="form-grid">
@@ -18,9 +18,18 @@
       </select>
     </label>
   </div>
+  {{if .Product.Images}}
+  <label>Current images</label>
+  <div class="image-previews">
+    {{range .Product.Images}}<img src="{{.}}" alt="" class="img-preview">{{end}}
+  </div>
+  {{end}}
   <label>Image URLs <span class="muted small">(one per line)</span>
     <textarea name="images" rows="3" placeholder="https://…">{{range .Product.Images}}{{.}}
 {{end}}</textarea>
+  </label>
+  <label>Upload images <span class="muted small">(jpg, png, webp, gif — max 5MB each)</span>
+    <input type="file" name="images" accept="image/*" multiple>
   </label>
   <label class="checkbox"><input type="checkbox" name="featured" {{if .Product.Featured}}checked{{end}}> Featured product</label>
   <div class="form-actions">

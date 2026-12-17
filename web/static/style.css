@@ -233,3 +233,8 @@ address { font-style: normal; color: var(--muted); }
   .header-inner { flex-wrap: wrap; height: auto; padding: 10px 0; gap: 10px; }
   .search-form input { width: 120px; }
 }
+
+/* Image previews */
+.image-previews { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.img-preview { width: 90px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+input[type=file] { padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius); font-size: .88rem; }
