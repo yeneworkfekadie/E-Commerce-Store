@@ -286,8 +286,25 @@ func (h *Handlers) AdminOrderDetail(c *fiber.Ctx) error {
 // ---------- Users ----------
 
 func (h *Handlers) AdminUsers(c *fiber.Ctx) error {
-	users, _ := h.store.Users(c.Context(), 0, 200)
-	return h.render(c, "admin_users", fiber.Map{"Users": users})
+	q := strings.TrimSpace(c.Query("q"))
+	page := c.QueryInt("page", 1)
+	if page < 1 {
+		page = 1
+	}
+	const perPage = 25
+	skip := int64((page - 1) * perPage)
+	users, total, err := h.store.UsersSearch(c.Context(), q, skip, perPage)
+	if err != nil {
+		return c.Status(500).SendString("Database error")
+	}
+	pages := int((total + perPage - 1) / perPage)
+	return h.render(c, "admin_users", fiber.Map{
+		"Users":   users,
+		"Total":   total,
+		"CurPage": page,
+		"Pages":   pages,
+		"Q":       q,
+	})
 }
 
 func (h *Handlers) AdminToggleRole(c *fiber.Ctx) error {
